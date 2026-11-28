@@ -3,7 +3,7 @@
 Launch apps, run shell commands, and read notifications from your Android home launcher.
 
 <p align="center">
-  <img src="docs/screenshot-home.png" alt="App launching, aliases, shell commands and notifications in hometty" width="300">
+  <a href="https://youtube.com/shorts/IHAS9sMWQ9w"><img src="docs/demo.webp" alt="hometty demo: opening Chrome by name and with a two-letter alias, tab completion, a call, notifications, a pipe, vi and a theme change" width="300"></a>
 </p>
 
 - Open apps by name or package name, with tab completion
