@@ -717,7 +717,7 @@ fun AppsScreen(model: HomeViewModel) {
                                         add(context.getString(TextR.string.apps_profile))
                                 }
                                 Text(
-                                    details.joinToString(" · "),
+                                    details.joinToString(", "),
                                     Modifier.testTag("appDetails:$key:${app.id}"),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,

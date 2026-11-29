@@ -31,6 +31,11 @@ class AppLaunchesTest {
     }
 
     @Test
+    fun summaryReadsLikeShellOutput() {
+        assertEquals("launches: 207\napps: 36", AppLaunches.summary(207, 36))
+    }
+
+    @Test
     fun shareRoundsToWholePercents() {
         assertEquals("33%", AppLaunches.share(1, 3))
         assertEquals("100%", AppLaunches.share(5, 5))

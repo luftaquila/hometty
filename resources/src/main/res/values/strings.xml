@@ -252,8 +252,6 @@
   <string name="apps_profile">"Additional profile"</string>
   <string name="apps_favorite">"Favorite"</string>
   <string name="apps_jump">"A–Z"</string>
-  <string name="apps_status_empty">"No launches counted yet. Apps opened from hometty are counted."</string>
-  <string name="apps_status_total">"Launches: %1$d · Apps: %2$d"</string>
   <string name="apps_most_launched">"Most launched"</string>
   <string name="label_reset_launch_counts">"Reset launch counts"</string>
   <string name="link_reset_launch_counts_desc">"Sets every app\'s launch count back to 0."</string>

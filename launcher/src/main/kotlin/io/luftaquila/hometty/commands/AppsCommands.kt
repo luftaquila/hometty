@@ -15,7 +15,6 @@ import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.platform.PlatformRequest
-import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.runtime.AppCatalog
 import javax.inject.Inject
 import javax.inject.Provider
@@ -118,8 +117,8 @@ constructor(
     }
 
     /**
-     * Launch statistics: launched apps, most launched first, with their share of all launches,
-     * then the totals. --limit shortens the list, not the totals.
+     * Launch statistics: the totals, then launched apps, most launched first, with their share of
+     * all launches. --limit shortens the list, not the totals.
      */
     private suspend fun CommandCall.status(catalog: AppCatalog) {
         val stored = entries.list("app").associateBy { it.name }
@@ -133,16 +132,12 @@ constructor(
                 { (_, launches) -> launches },
                 compareBy(collator) { (label, _) -> label },
             )
-        if (launched.isEmpty()) {
-            out(string(TextR.string.apps_status_empty))
-            return
-        }
         val total = launched.sumOf { (_, launches) -> launches }
         val limit = value(Cli.limit)?.toInt()
+        val shown = if (limit == null) launched else launched.take(limit)
         out(
-            AppLaunches.table(if (limit == null) launched else launched.take(limit), total) +
-                "\n\n" +
-                string(TextR.string.apps_status_total, total, launched.size)
+            AppLaunches.summary(total, launched.size) +
+                if (shown.isEmpty()) "" else "\n\n" + AppLaunches.table(shown, total)
         )
     }
 

@@ -17,9 +17,12 @@ object AppLaunches {
     fun <T> mostLaunched(items: List<T>, launches: (T) -> Int, byName: Comparator<in T>): List<T> =
         items.sortedWith(compareByDescending(launches).then(byName))
 
+    /** The first lines of `apps status`: launches counted in all and apps launched. */
+    fun summary(total: Int, apps: Int): String = "launches: $total\napps: $apps"
+
     /**
-     * Lines of `apps status`: each app's count, its share of [total] and its name. Counts and
-     * shares come first, right-aligned, so names of any width line up.
+     * Lines of `apps status` after [summary]: each app's count, its share of [total] and its
+     * name. Counts and shares come first, right-aligned, so names of any width line up.
      */
     fun table(rows: List<Pair<String, Int>>, total: Int): String {
         val width = rows.maxOfOrNull { it.second.toString().length } ?: 0
