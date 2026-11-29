@@ -62,6 +62,7 @@ Default prompt:
 | --- | --- | --- |
 | `apps.showLaunches` | `true` | Show a message when an app launches |
 | `apps.showChanges` | `true` | Show messages for app installs, updates, and removals |
+| `apps.sort` | `name` | Order of the on-screen app list: `name`, `launches`. Favorites stay on top |
 | `apps.searchEngine` | `google` | `google`, `duckduckgo`, `youtube` |
 
 ## Terminal

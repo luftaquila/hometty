@@ -55,6 +55,13 @@ class CommandsTest {
             change: (Map<String, String>) -> Map<String, String>,
         ) = put(kind, name, change(find(kind, name)?.fields.orEmpty()))
 
+        override suspend fun modifyAll(
+            kind: String,
+            change: (Map<String, String>) -> Map<String, String>,
+        ) {
+            list(kind).forEach { put(kind, it.name, change(it.fields)) }
+        }
+
         override suspend fun remove(kind: String, name: String) {
             val entry = requireNotNull(find(kind, name))
             Collections.validateRemoval(entry)

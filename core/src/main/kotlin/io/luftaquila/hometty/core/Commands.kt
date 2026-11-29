@@ -131,6 +131,7 @@ object Commands {
             APPS,
             form(operands = "[QUERY]", max = 1, options = arrayOf(Cli.all, Cli.long, Cli.gui)),
             form("list", "[QUERY]", 0, 1, Cli.all, Cli.long),
+            form("status", options = arrayOf(Cli.all, Cli.limit)),
             *listOf("launch", "hide", "show", "favorite", "reset")
                 .map { form(it, "APP", 1, 1, Cli.quiet, complete = Operand.APP) }
                 .toTypedArray(),

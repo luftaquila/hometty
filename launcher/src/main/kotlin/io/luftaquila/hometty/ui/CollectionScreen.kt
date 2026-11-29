@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.core.*
 import io.luftaquila.hometty.resources.R as TextR
+import io.luftaquila.hometty.resources.choiceLabel
 import io.luftaquila.hometty.resources.message
 import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.shell.TerminalNotices
@@ -586,12 +587,14 @@ private fun EntryDialog(
         )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun AppsScreen(model: HomeViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val apps by model.apps.collectAsStateWithLifecycle()
     val entries by model.entries.collectAsStateWithLifecycle()
+    val settings by model.settings.collectAsStateWithLifecycle()
+    val byLaunches = settings[Settings.appSort] == "launches"
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<io.luftaquila.hometty.platform.DeviceAccess.App?>(null) }
     var jumping by remember { mutableStateOf(false) }
@@ -599,25 +602,47 @@ fun AppsScreen(model: HomeViewModel) {
         val collator = remember { java.text.Collator.getInstance() }
         val visible =
             apps.filter { SearchIndex.score(query, it.label + " " + it.packageName) > 0 }
-        fun fields(app: io.luftaquila.hometty.platform.DeviceAccess.App) =
-            entries.firstOrNull { it.kind == "app" && it.name == app.id }?.fields.orEmpty()
-        // Favorites first, then A-Z, ㄱ-ㅎ and other scripts, each sorted by the locale's collation.
+        val stored = entries.filter { it.kind == "app" }.associateBy { it.name }
+        fun fields(app: io.luftaquila.hometty.platform.DeviceAccess.App) = stored[app.id]?.fields.orEmpty()
+        fun launches(app: io.luftaquila.hometty.platform.DeviceAccess.App) = AppLaunches.count(fields(app))
+        val byName =
+            Comparator<io.luftaquila.hometty.platform.DeviceAccess.App> { a, b -> collator.compare(a.label, b.label) }
+        // Favorites first. By name: then A-Z, ㄱ-ㅎ and other scripts, each sorted by the locale's
+        // collation. By launches: then every app, most launched first.
         val sections =
             buildList {
-                    val favorites = visible.filter { fields(it)["favorite"] == "true" }
+                val favorites = visible.filter { fields(it)["favorite"] == "true" }
+                if (byLaunches) {
                     if (favorites.isNotEmpty())
-                        add(context.getString(TextR.string.apps_favorite) to favorites)
-                    addAll(AppNames.sections(visible, { it.label }, collator))
+                        add(
+                            context.getString(TextR.string.apps_favorite) to
+                                AppLaunches.mostLaunched(favorites, ::launches, byName)
+                        )
+                    if (visible.isNotEmpty())
+                        add(
+                            context.getString(TextR.string.apps_most_launched) to
+                                AppLaunches.mostLaunched(visible, ::launches, byName)
+                        )
+                } else {
+                    if (favorites.isNotEmpty())
+                        add(context.getString(TextR.string.apps_favorite) to favorites.sortedWith(byName))
+                    addAll(
+                        AppNames.sections(visible, { it.label }, collator).map { (key, list) ->
+                            key to list.sortedWith(byName)
+                        }
+                    )
                 }
-                .map { (key, list) -> key to list.sortedWith { a, b -> collator.compare(a.label, b.label) } }
+            }
         val headers = sections.runningFold(0) { at, (_, list) -> at + 1 + list.size }
         val listState = rememberLazyListState()
         val scope = rememberCoroutineScope()
         // Sections are reached through a grid of them, from the header button or a section
-        // title, so nothing sits on the screen edges where the back gesture starts.
+        // title, so nothing sits on the screen edges where the back gesture starts. Only the
+        // name order has sections to jump between.
         val labels = sections.map { (key, _) -> if (key.length == 1) key else "★" }
+        val jumpable = !byLaunches && labels.size > 1
         Header(context.getString(TextR.string.label_apps), model::back) {
-            if (labels.size > 1)
+            if (jumpable)
                 TextButton(onClick = { jumping = true }, Modifier.testTag("appsJump")) {
                     Text(context.getString(TextR.string.apps_jump))
                 }
@@ -627,6 +652,25 @@ fun AppsScreen(model: HomeViewModel) {
             { query = it },
             label = context.getString(TextR.string.label_search_apps),
         )
+        val orders = Settings.appSort.definition.choices
+        SingleChoiceSegmentedButtonRow(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp).testTag("appsSort")
+        ) {
+            orders.forEachIndexed { index, order ->
+                SegmentedButton(
+                    selected = settings[Settings.appSort] == order,
+                    onClick = {
+                        model.setSetting(Settings.appSort.key, order)
+                        // A new order starts from the top, not where the old one left the list.
+                        scope.launch { listState.scrollToItem(0) }
+                    },
+                    shape = SegmentedButtonDefaults.itemShape(index, orders.size),
+                    modifier = Modifier.testTag("appsSort:$order"),
+                ) {
+                    Text(context.choiceLabel(order))
+                }
+            }
+        }
         Box(Modifier.weight(1f)) {
             LazyColumn(
                 Modifier.fillMaxSize().testTag("appsList"),
@@ -639,7 +683,7 @@ fun AppsScreen(model: HomeViewModel) {
                             key,
                             Modifier.fillMaxWidth()
                                 .background(MaterialTheme.colorScheme.background)
-                                .clickable(enabled = labels.size > 1) { jumping = true }
+                                .clickable(enabled = jumpable) { jumping = true }
                                 .padding(horizontal = 20.dp, vertical = 6.dp)
                                 .testTag("appsHeader:$key"),
                             style = MaterialTheme.typography.labelLarge,
@@ -658,18 +702,26 @@ fun AppsScreen(model: HomeViewModel) {
                             AppIcon(app)
                             Column(Modifier.weight(1f)) {
                                 Text(app.label, style = MaterialTheme.typography.bodyLarge)
-                                val badges = buildList {
+                                val launches = AppLaunches.count(fields)
+                                val details = buildList {
+                                    add(
+                                        context.resources.getQuantityString(
+                                            TextR.plurals.apps_launches,
+                                            launches,
+                                            launches,
+                                        )
+                                    )
                                     if (fields["hidden"] == "true")
                                         add(context.getString(TextR.string.apps_hidden))
                                     if (app.user != android.os.Process.myUserHandle())
                                         add(context.getString(TextR.string.apps_profile))
                                 }
-                                if (badges.isNotEmpty())
-                                    Text(
-                                        badges.joinToString(" · "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
+                                Text(
+                                    details.joinToString(" · "),
+                                    Modifier.testTag("appDetails:$key:${app.id}"),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             TextButton(
                                 onClick = {
@@ -701,7 +753,7 @@ fun AppsScreen(model: HomeViewModel) {
             title = { Text(app.label) },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
-                    val launches = fields["launches"]?.toIntOrNull() ?: 0
+                    val launches = AppLaunches.count(fields)
                     Text(
                         context.resources.getQuantityString(TextR.plurals.apps_launches, launches, launches),
                         Modifier.padding(horizontal = 20.dp, vertical = 8.dp).testTag("appLaunches"),

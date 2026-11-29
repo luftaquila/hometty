@@ -215,6 +215,16 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
         return entry
     }
 
+    override suspend fun modifyAll(
+        kind: String,
+        change: (Map<String, String>) -> Map<String, String>,
+    ): Unit =
+        mutex.withLock {
+            database.withTransaction {
+                for (entry in list(kind)) write(kind, entry.name, change(entry.fields), entry)
+            }
+        }
+
     override suspend fun remove(kind: String, name: String): Unit =
         mutex.withLock {
             val entry = requireNotNull(find(kind, name)) { "Not found: $name" }

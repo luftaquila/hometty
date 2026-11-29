@@ -34,6 +34,9 @@ interface EntryStore {
         change: (Map<String, String>) -> Map<String, String>,
     ): Entry
 
+    /** Stores [change] applied to the fields of every entry of [kind], all in one step. */
+    suspend fun modifyAll(kind: String, change: (Map<String, String>) -> Map<String, String>)
+
     suspend fun remove(kind: String, name: String)
 }
 

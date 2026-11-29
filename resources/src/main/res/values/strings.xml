@@ -26,6 +26,8 @@
   <string name="choice_red">"Red"</string>
   <string name="choice_standard">"Kelvin"</string>
   <string name="choice_wttr">"wttr.in"</string>
+  <string name="choice_name">"Name"</string>
+  <string name="choice_launches">"Launch count"</string>
   <string name="choice_openweather">"OpenWeather"</string>
   <string name="choice_true">"On"</string>
   <string name="choice_youtube">"YouTube"</string>
@@ -250,6 +252,12 @@
   <string name="apps_profile">"Additional profile"</string>
   <string name="apps_favorite">"Favorite"</string>
   <string name="apps_jump">"A–Z"</string>
+  <string name="apps_status_empty">"No launches counted yet. Apps opened from hometty are counted."</string>
+  <string name="apps_status_total">"Launches: %1$d · Apps: %2$d"</string>
+  <string name="apps_most_launched">"Most launched"</string>
+  <string name="label_reset_launch_counts">"Reset launch counts"</string>
+  <string name="link_reset_launch_counts_desc">"Sets every app\'s launch count back to 0."</string>
+  <string name="settings_reset_launch_counts_confirm">"Set every app\'s launch count back to 0? This cannot be undone."</string>
   <string name="apps_hidden">"Hidden"</string>
   <string name="editor_test_pattern">"Test pattern"</string>
   <string name="editor_no_details">"No additional details"</string>
@@ -330,6 +338,8 @@
   <string name="label_set_show_launches_desc">"Prints the app name and package in the terminal when an app opens."</string>
   <string name="label_set_show_changes">"Show app changes"</string>
   <string name="label_set_show_changes_desc">"Prints app installs, updates and removals in the terminal."</string>
+  <string name="label_set_app_sort">"App list order"</string>
+  <string name="label_set_app_sort_desc">"How the app list on screen is sorted. Favorites stay on top."</string>
   <string name="label_set_search_engine">"Search engine"</string>
   <string name="label_set_search_engine_desc">"Used by the search command."</string>
   <string name="label_set_max_lines">"Scrollback lines"</string>

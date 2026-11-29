@@ -26,6 +26,8 @@
   <string name="choice_red">"빨강"</string>
   <string name="choice_standard">"켈빈"</string>
   <string name="choice_wttr">"wttr.in"</string>
+  <string name="choice_name">"가나다순"</string>
+  <string name="choice_launches">"실행 횟수순"</string>
   <string name="choice_openweather">"OpenWeather"</string>
   <string name="choice_true">"켬"</string>
   <string name="choice_youtube">"YouTube"</string>
@@ -247,6 +249,12 @@
   <string name="apps_profile">"다른 프로필"</string>
   <string name="apps_favorite">"즐겨찾기"</string>
   <string name="apps_jump">"A–Z"</string>
+  <string name="apps_status_empty">"아직 집계된 실행이 없습니다. hometty에서 연 앱만 셉니다."</string>
+  <string name="apps_status_total">"실행: %1$d번 · 앱: %2$d개"</string>
+  <string name="apps_most_launched">"많이 실행한 순"</string>
+  <string name="label_reset_launch_counts">"앱 실행 횟수 초기화"</string>
+  <string name="link_reset_launch_counts_desc">"모든 앱의 실행 횟수를 0으로 되돌립니다."</string>
+  <string name="settings_reset_launch_counts_confirm">"모든 앱의 실행 횟수를 0으로 되돌릴까요? 되돌릴 수 없습니다."</string>
   <string name="apps_hidden">"숨김"</string>
   <string name="editor_test_pattern">"패턴 테스트"</string>
   <string name="editor_no_details">"추가 정보 없음"</string>
@@ -327,6 +335,8 @@
   <string name="label_set_show_launches_desc">"앱을 열면 터미널에 앱 이름과 패키지를 출력합니다."</string>
   <string name="label_set_show_changes">"앱 설치·업데이트·삭제 표시"</string>
   <string name="label_set_show_changes_desc">"앱이 설치·업데이트·삭제되면 터미널에 출력합니다."</string>
+  <string name="label_set_app_sort">"앱 목록 정렬"</string>
+  <string name="label_set_app_sort_desc">"화면에 보이는 앱 목록의 정렬 기준입니다. 즐겨찾기는 맨 위에 둡니다."</string>
   <string name="label_set_search_engine">"기본 검색 엔진"</string>
   <string name="label_set_search_engine_desc">"search 명령이 쓰는 검색 엔진입니다."</string>
   <string name="label_set_max_lines">"스크롤백 줄 수"</string>

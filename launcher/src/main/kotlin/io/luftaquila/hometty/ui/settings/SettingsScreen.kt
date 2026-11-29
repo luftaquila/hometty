@@ -139,7 +139,7 @@ val settingsSections =
                         Settings.notificationTapOpen.key,
                     ),
                 ),
-                SettingsGroup("appManage", TextR.string.group_manage),
+                SettingsGroup("appManage", TextR.string.group_manage, listOf(Settings.appSort.key)),
             ),
         ),
         SettingsSection(
@@ -532,18 +532,24 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
             title = {
                 Text(
                     context.getString(
-                        if (action == "appearance") TextR.string.label_recover_appearance
-                        else TextR.string.label_reset_3
+                        when (action) {
+                            "appearance" -> TextR.string.label_recover_appearance
+                            "launches" -> TextR.string.label_reset_launch_counts
+                            else -> TextR.string.label_reset_3
+                        }
                     )
                 )
             },
             text = {
                 Text(
                     context.getString(
-                        if (action == "appearance") TextR.string.settings_recover_confirm
-                        else
-                            TextR.string
-                                .label_deletes_settings_notes_aliases_rules_history_and_api_keys_shell_h
+                        when (action) {
+                            "appearance" -> TextR.string.settings_recover_confirm
+                            "launches" -> TextR.string.settings_reset_launch_counts_confirm
+                            else ->
+                                TextR.string
+                                    .label_deletes_settings_notes_aliases_rules_history_and_api_keys_shell_h
+                        }
                     )
                 )
             },
@@ -551,9 +557,13 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
                 TextButton(
                     onClick = {
                         confirmation = null
-                        if (action == "appearance") model.recoverAppearance()
-                        else model.resetPreferences()
-                    }
+                        when (action) {
+                            "appearance" -> model.recoverAppearance()
+                            "launches" -> model.resetLaunchCounts()
+                            else -> model.resetPreferences()
+                        }
+                    },
+                    modifier = Modifier.testTag("confirmReset"),
                 ) {
                     Text(context.getString(TextR.string.label_reset_2))
                 }
@@ -670,6 +680,13 @@ private fun GroupLinksAfter(
                 SettingsLink(context.getString(TextR.string.label_test_weather)) {
                     model.runInDialog("weather")
                 }
+        "history" ->
+            PreferenceRow(
+                context.getString(TextR.string.label_reset_launch_counts),
+                context.getString(TextR.string.link_reset_launch_counts_desc),
+                Modifier.testTag("resetLaunchCounts"),
+                onClick = { confirm("launches") },
+            )
         "backup" ->
             SettingsLink(
                 context.getString(TextR.string.label_backup_restore),

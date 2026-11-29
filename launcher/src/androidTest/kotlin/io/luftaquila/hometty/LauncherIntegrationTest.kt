@@ -1068,6 +1068,74 @@ class LauncherIntegrationTest {
     }
 
     @Test
+    fun appsStatusAndTheAppListRankAppsByLaunches(): Unit = runBlocking {
+        val model = model
+        val session = requireNotNull(homeTerminal().session)
+        val apps = model.apps.first { it.size >= 2 }.sortedWith(compareBy(java.text.Collator.getInstance()) { it.label })
+        // First and last by name; by launches, the last comes first, ahead of every other app.
+        val early = apps.first()
+        val late = apps.last()
+        val top =
+            (storage.list("app").maxOfOrNull { io.luftaquila.hometty.core.AppLaunches.count(it.fields) } ?: 0) + 10
+        storage.put("app", early.id, mapOf("launches" to "$top"))
+        storage.put("app", late.id, mapOf("launches" to "${top + 1}"))
+
+        // Compared without spaces: a wide character's second cell reads as one.
+        fun compact(text: String) = text.replace(" ", "")
+        session.write("apps status -n 2\n")
+        waitFor("apps status", session) {
+            val text = compact(unwrapped(session))
+            text.lastIndexOf("appsstatus-n2").let { it >= 0 && compact(early.label) in text.substring(it) }
+        }
+        val text = compact(unwrapped(session)).let { it.substring(it.lastIndexOf("appsstatus-n2")) }
+        assertTrue(text, text.indexOf(compact(late.label)) in 0 until text.indexOf(compact(early.label)))
+        assertTrue(text, text.contains("${top + 1}"))
+
+        compose.runOnUiThread { model.navigate(Route.Apps) }
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("appsSort:launches").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("appsSort:launches").performClick()
+        val section = context.getString(TextR.string.apps_most_launched)
+        fun row(app: io.luftaquila.hometty.platform.DeviceAccess.App) = "appDetails:$section:${app.id}"
+        // The details line sits in a row that merges its text: look below the merge.
+        compose.waitUntil(5000) {
+            compose.onAllNodesWithTag(row(late), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() &&
+                compose.onAllNodesWithTag(row(early), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals("launches", storage.snapshot()[io.luftaquila.hometty.core.Settings.appSort])
+        assertTrue(
+            compose.onNodeWithTag(row(late), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top <
+                compose.onNodeWithTag(row(early), useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top
+        )
+        // Every row says how often its app was launched.
+        compose
+            .onNodeWithTag(row(late), useUnmergedTree = true)
+            .assertTextContains(
+                context.resources.getQuantityString(TextR.plurals.apps_launches, top + 1, top + 1),
+                substring = true,
+            )
+        // Sections to jump between belong to the name order.
+        compose.onNodeWithTag("appsJump").assertDoesNotExist()
+        compose.onNodeWithTag("appsSort:name").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("appsJump").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun historyAndDataResetsEveryLaunchCountAndKeepsTheRest(): Unit = runBlocking {
+        val model = model
+        val apps = model.apps.first { it.size >= 2 }
+        storage.put("app", apps[0].id, mapOf("launches" to "3", "favorite" to "true"))
+        storage.put("app", apps[1].id, mapOf("launches" to "5"))
+        compose.runOnUiThread { model.navigate(Route.SettingsPage("data")) }
+        compose.onNodeWithTag("settingsList").performScrollToNode(hasTestTag("resetLaunchCounts"))
+        compose.onNodeWithTag("resetLaunchCounts").performClick()
+        compose.onNodeWithTag("confirmReset").performClick()
+        waitFor("every launch count reset") {
+            storage.list("app").all { io.luftaquila.hometty.core.AppLaunches.count(it.fields) == 0 }
+        }
+        assertEquals("true", storage.find("app", apps[0].id)?.fields?.get("favorite"))
+    }
+
+    @Test
     fun fullScreenHidesOnlyTheStatusBarSoGesturesWorkAtOnce(): Unit = runBlocking {
         fun bars() =
             compose.runOnUiThread {

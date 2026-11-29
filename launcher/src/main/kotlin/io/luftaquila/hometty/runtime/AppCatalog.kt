@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.runtime
 
 import io.luftaquila.hometty.commands.Texts
+import io.luftaquila.hometty.core.AppLaunches
 import io.luftaquila.hometty.core.AppNames
 import io.luftaquila.hometty.core.EntryStore
 import io.luftaquila.hometty.platform.DeviceAccess
@@ -57,7 +58,10 @@ constructor(
     suspend fun launch(app: DeviceAccess.App) {
         withContext(Dispatchers.Main) { device.get().launchApp(app) }
         entries.modify("app", app.id) {
-            it + ("launches" to ((it["launches"]?.toIntOrNull() ?: 0) + 1).toString())
+            it + (AppLaunches.FIELD to (AppLaunches.count(it) + 1).toString())
         }
     }
+
+    /** Sets every app's launch count back to 0. */
+    suspend fun resetLaunches() = entries.modifyAll("app") { it - AppLaunches.FIELD }
 }

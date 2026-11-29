@@ -40,7 +40,7 @@ constructor(
     val device: DeviceAccess,
     val purchases: Purchases,
     private val engine: LauncherEngine,
-    catalog: AppCatalog,
+    private val catalog: AppCatalog,
     private val terminals: TerminalHost,
     private val runtime: LauncherRuntime,
     private val notices: TerminalNotices,
@@ -376,6 +376,9 @@ constructor(
         }
         navigate(Route.Home)
     }
+
+    /** Sets every app's launch count back to 0 (History and data). */
+    fun resetLaunchCounts() = launchAction { catalog.resetLaunches() }
 
     /** Every display setting back to its default; an imported font stays imported. */
     fun recoverAppearance() = launchAction {

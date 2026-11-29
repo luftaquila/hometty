@@ -23,6 +23,23 @@ With no query, `apps` lists visible apps. A query filters by app name or package
 
 You can combine `-a` and `-l` as `-al`. Each `id` includes the app's component and Android profile. Copy the whole value to target that app, including a particular profile.
 
+### Launch statistics
+
+```sh
+apps status
+apps status -n 10
+apps status -a
+```
+
+`status` lists the apps you have launched, most launched first, with each app's launch count and its share of all launches, then the totals. Only launches from hometty are counted: typing an app's name, `apps launch`, and the on-screen app list. Apps opened from recent apps, notifications, or other apps are not.
+
+| Option | Use |
+| --- | --- |
+| `--limit`, `-n` | Show only the first COUNT apps. The totals still cover every app |
+| `--all`, `-a` | Include hidden apps |
+
+`apps reset` sets one app's count back to 0. To reset every app, use **Settings > History and data > Reset launch counts**.
+
 ### Launch an app
 
 Use an app name, package name, or the full ID from `apps -al`:
@@ -49,7 +66,7 @@ apps reset chrome
 - `favorite` adds or removes the app from favorites.
 - `hide` removes it from the normal list and disables its direct shell command. `apps launch` can still open it.
 - `show` makes a hidden app visible again.
-- `reset` clears the launch count.
+- `reset` sets the app's launch count back to 0.
 
 ### App settings and removal
 

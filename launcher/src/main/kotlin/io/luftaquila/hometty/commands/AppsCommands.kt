@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings as AndroidSettings
 import io.luftaquila.hometty.Route
+import io.luftaquila.hometty.core.AppLaunches
 import io.luftaquila.hometty.core.AppNames
 import io.luftaquila.hometty.core.Cli
 import io.luftaquila.hometty.core.CliUsageException
@@ -14,6 +15,7 @@ import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.platform.PlatformRequest
+import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.runtime.AppCatalog
 import javax.inject.Inject
 import javax.inject.Provider
@@ -61,6 +63,7 @@ constructor(
         catalog.refresh()
         when (action.ifEmpty { "list" }) {
             "list" -> list(catalog)
+            "status" -> status(catalog)
             "launch" -> {
                 val app = catalog.find(text)
                 catalog.launch(app)
@@ -78,7 +81,7 @@ constructor(
                             "hide" -> "hidden" to "true"
                             "show" -> "hidden" to "false"
                             "favorite" -> "favorite" to (old["favorite"] != "true").toString()
-                            else -> "launches" to "0"
+                            else -> AppLaunches.FIELD to "0"
                         }
                     old + change
                 }
@@ -114,6 +117,35 @@ constructor(
         }
     }
 
+    /**
+     * Launch statistics: launched apps, most launched first, with their share of all launches,
+     * then the totals. --limit shortens the list, not the totals.
+     */
+    private suspend fun CommandCall.status(catalog: AppCatalog) {
+        val stored = entries.list("app").associateBy { it.name }
+        val collator = java.text.Collator.getInstance()
+        val launched =
+            AppLaunches.mostLaunched(
+                catalog.apps.value
+                    .filter { has(Cli.all) || stored[it.id]?.fields?.get("hidden") != "true" }
+                    .map { it.label to AppLaunches.count(stored[it.id]?.fields) }
+                    .filter { (_, launches) -> launches > 0 },
+                { (_, launches) -> launches },
+                compareBy(collator) { (label, _) -> label },
+            )
+        if (launched.isEmpty()) {
+            out(string(TextR.string.apps_status_empty))
+            return
+        }
+        val total = launched.sumOf { (_, launches) -> launches }
+        val limit = value(Cli.limit)?.toInt()
+        out(
+            AppLaunches.table(if (limit == null) launched else launched.take(limit), total) +
+                "\n\n" +
+                string(TextR.string.apps_status_total, total, launched.size)
+        )
+    }
+
     private suspend fun CommandCall.list(catalog: AppCatalog) {
         val query = text
         val stored = entries.list("app").associateBy { it.name }
@@ -133,7 +165,7 @@ constructor(
                         Cli.record(
                             it.label,
                             "id" to it.id,
-                            "launches" to (stored[it.id]?.fields?.get("launches") ?: "0"),
+                            "launches" to AppLaunches.count(stored[it.id]?.fields).toString(),
                         )
                     }
             else

@@ -176,6 +176,9 @@ object Settings {
         bool("apps.showLaunches", "label_set_show_launches", true)
     val showChanges =
         bool("apps.showChanges", "label_set_show_changes", true)
+    /** The order of the app list on screen: by name, or most launched first ([AppLaunches]). */
+    val appSort =
+        choice("apps.sort", "label_set_app_sort", "name", listOf("name", "launches"))
     val searchEngine =
         choice(
             "apps.searchEngine",

@@ -19,6 +19,12 @@ apps launch com.android.chrome
 
 `apps -al` lists all apps, including hidden ones, with their IDs and launch counts. `apps -g` opens the app list on screen.
 
+## The app list
+
+`apps -g` or the **Apps** key opens the app list. Each app shows how many times you launched it from hometty. Switch the order between **Name** and **Launch count** at the top of the list. The order is the `apps.sort` setting. Favorites stay on top in both orders.
+
+`apps status` prints launch statistics in the terminal. **Settings > History and data > Reset launch counts** sets every app's count back to 0.
+
 An app ID includes its component and Android profile. You can pass the whole ID to `apps launch` to select a particular app and profile.
 
 ## Manage apps
@@ -28,6 +34,7 @@ An app ID includes its component and Android profile. You can pass the whole ID 
 | `apps favorite chrome` | Add to or remove from favorites |
 | `apps hide chrome` | Hide the app and disable its direct shell command |
 | `apps show chrome` | Show it again |
+| `apps status` | Show launch statistics, most launched first |
 | `apps reset chrome` | Reset its launch count |
 | `apps info chrome` | Open Android's app info |
 | `apps store chrome` | Open its Play Store page |
