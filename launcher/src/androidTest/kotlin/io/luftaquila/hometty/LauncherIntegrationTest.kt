@@ -141,6 +141,23 @@ class LauncherIntegrationTest {
         else shell("cmd role remove-role-holder --user 0 android.app.role.HOME ${context.packageName} 0")
     }
 
+    /**
+     * Fails unless [label] names activities of [packageName] alone among those [intent] finds. A
+     * build left on the device under an older package name would be picked in their place.
+     */
+    private fun assertOnlyPackageNamed(intent: android.content.Intent, label: String, packageName: String) {
+        val manager = context.packageManager
+        val others =
+            manager
+                .queryIntentActivities(intent, android.content.pm.PackageManager.MATCH_ALL)
+                .filter {
+                    it.loadLabel(manager).toString() == label && it.activityInfo.packageName != packageName
+                }
+                .map { it.activityInfo.packageName }
+                .distinct()
+        assertTrue("other packages are also named $label: $others", others.isEmpty())
+    }
+
     /** Opens Android's default home picker from Permissions and setup. */
     private fun openDefaultHomePicker() {
         openSettings()
@@ -208,9 +225,16 @@ class LauncherIntegrationTest {
                 node?.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK) == true
             }
         }
+        val label = context.applicationInfo.loadLabel(context.packageManager).toString()
+        // The picker lists home apps by name alone.
+        assertOnlyPackageNamed(
+            android.content.Intent(android.content.Intent.ACTION_MAIN)
+                .addCategory(android.content.Intent.CATEGORY_HOME),
+            label,
+            context.packageName,
+        )
         try {
             openDefaultHomePicker()
-            val label = context.applicationInfo.loadLabel(context.packageManager).toString()
             click {
                 it.text?.toString() == label &&
                     it.packageName?.toString()?.contains("permissioncontroller") == true
@@ -494,6 +518,14 @@ class LauncherIntegrationTest {
 
     @Test
     fun appListAndTypedNamesLaunchSeparateActivities(): Unit = runBlocking {
+        // A typed name opens one app of that name, so only this test APK may have these.
+        for (label in listOf("Mixed Case App", "한글 테스트 앱"))
+            assertOnlyPackageNamed(
+                android.content.Intent(android.content.Intent.ACTION_MAIN)
+                    .addCategory(android.content.Intent.CATEGORY_LAUNCHER),
+                label,
+                InstrumentationRegistry.getInstrumentation().context.packageName,
+            )
         val terminal = homeTerminal()
         val session = requireNotNull(terminal.session)
         val list = File(context.filesDir, "home/app-list.txt").apply { delete() }
