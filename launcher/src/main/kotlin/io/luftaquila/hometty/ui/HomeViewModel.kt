@@ -68,9 +68,6 @@ constructor(
     init {
         if (firstRun) route.value = Route.Start
         runtime.start()
-        viewModelScope.launch {
-            for (destination in terminals.bridge.navigation) navigate(destination)
-        }
         viewModelScope.launch { route.collect { runtime.atHome.value = it == Route.Home } }
         // The home screen has no banner: while its terminal runs, errors print there instead.
         viewModelScope.launch {
@@ -185,6 +182,15 @@ constructor(
     fun showError(text: String) = banner.show(text)
 
     fun dismissError() = banner.dismiss()
+
+    /**
+     * Opens the screens that commands ask for until cancelled. Only the started window calls
+     * this: another one, such as a window left from before the launcher became the home app,
+     * would take the request and open the screen out of sight.
+     */
+    suspend fun followCommandNavigation() {
+        for (destination in terminals.bridge.navigation) navigate(destination)
+    }
 
     fun navigate(destination: Route) {
         if (destination == route.value) return

@@ -58,10 +58,13 @@ class MainActivity : ComponentActivity() {
         }
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        replacing = latest?.get()?.takeIf { it !== this }
+        latest = java.lang.ref.WeakReference(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent { HomettyApp(model, FeatureModels(backup, fonts)) }
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { model.followCommandNavigation() }
                 launch {
                     model.device.events.collect { request ->
                         try {
@@ -124,10 +127,25 @@ class MainActivity : ComponentActivity() {
         } else controller.show(WindowInsetsCompat.Type.systemBars())
     }
 
+    /**
+     * The window this one replaces until it is closed. Opened from the app list or the Play Store
+     * before becoming the home app, the launcher keeps that window in its own task when Android
+     * opens the home one: one window at a time. A window recreated for a configuration change
+     * replaces one that is already destroyed.
+     */
+    private var replacing: MainActivity? = null
+
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // The notification shade, dialogs and other apps can leave the bars shown.
         if (hasFocus) applySystemBars()
+        // Closed once this window has focus: closed while this one is being created, the other
+        // takes the keyboard's connection with it and typing reaches neither.
+        if (hasFocus)
+            replacing?.let { old ->
+                replacing = null
+                if (!old.isFinishing && !old.isDestroyed) old.finishAndRemoveTask()
+            }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -138,14 +156,26 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        started++
         model.device.shown = true
         model.foreground(true)
     }
 
     override fun onStop() {
-        model.device.shown = false
-        model.foreground(false)
+        // A window that replaces another starts before the other stops.
+        started--
+        if (started == 0) {
+            model.device.shown = false
+            model.foreground(false)
+        }
         super.onStop()
     }
 
+    private companion object {
+        /** Started launcher windows; changed on the main thread only. */
+        var started = 0
+
+        /** The newest launcher window. */
+        var latest: java.lang.ref.WeakReference<MainActivity>? = null
+    }
 }

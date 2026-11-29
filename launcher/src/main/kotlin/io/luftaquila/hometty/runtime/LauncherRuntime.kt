@@ -49,6 +49,12 @@ constructor(
     private var started = false
     private var foregroundWork: Job? = null
 
+    /**
+     * Launcher windows whose screens are alive. A window left from before the launcher became the
+     * home app can close after the home one opened; the terminal belongs to that one by then.
+     */
+    private val windows = java.util.concurrent.atomic.AtomicInteger()
+
     private val _ready = MutableStateFlow(false)
 
     /** The home shell has started at least once. */
@@ -60,8 +66,9 @@ constructor(
      */
     val atHome = MutableStateFlow(false)
 
-    /** Starts the runtime once; the UI calls this when it first appears. */
+    /** Starts the runtime once; each launcher window calls this when it first appears. */
     fun start() {
+        windows.incrementAndGet()
         if (started) return
         started = true
         scope.launch {
@@ -150,9 +157,9 @@ constructor(
             }
     }
 
-    /** The last screen closed for good (not a configuration change). */
+    /** A window's screens closed for good (not a configuration change); the last stops the shell. */
     fun uiClosed() {
-        terminals.stop()
+        if (windows.decrementAndGet() == 0) terminals.stop()
     }
 
     private fun terminalIdle(): Boolean {
