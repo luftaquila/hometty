@@ -2,7 +2,7 @@ package io.luftaquila.hometty.terminal
 
 import io.luftaquila.hometty.core.ShellMarks
 
-/** Splits PTY output into text and OSC 133 marks; a mark cut between reads waits for the rest. */
+/** Splits PTY output into text and OSC 133 marks, keeping a mark cut between reads. */
 class ShellMarkScanner {
     enum class Mark(val bytes: ByteArray) {
         PROMPT(ShellMarks.PROMPT.toByteArray()),

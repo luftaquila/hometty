@@ -94,7 +94,7 @@ extern "C" JNIEXPORT void JNICALL Java_io_luftaquila_hometty_terminal_Native_pal
     std::vector<jint> rgb(n); env->GetIntArrayRegion(colors,0,n,rgb.data());
     for(int i=0;i<n;i++) { VTermColor col; vterm_color_rgb(&col,(rgb[i]>>16)&0xFF,(rgb[i]>>8)&0xFF,rgb[i]&0xFF); vterm_state_set_palette_color(state,i,&col); }
 }
-// Fills s->frame with the screen [offset] lines back: cursor, then 10 ints per cell. Its buffer is reused.
+// Fills s->frame, kept for reuse: the cursor, then 10 ints per cell [offset] lines back.
 static int fillFrame(Screen* s,int offset) {
     int rows,cols; vterm_get_size(s->term,&rows,&cols); auto& cells=s->frame; cells.assign(rows*cols*10+2,0);
     VTermPos cursor; vterm_state_get_cursorpos(vterm_obtain_state(s->term),&cursor); cells[0]=cursor.row;cells[1]=cursor.col;
