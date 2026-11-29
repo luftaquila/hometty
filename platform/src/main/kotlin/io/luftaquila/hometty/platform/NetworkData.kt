@@ -107,10 +107,7 @@ class NetworkData(
         return record(entry, items, announce)
     }
 
-    /**
-     * The items of a fetched feed [body], newest first, filtered, in the feed's format and
-     * printable. Without a [charset] from the response, the feed's own declaration decides.
-     */
+    /** The items of feed [body], newest first, filtered and formatted. */
     private fun render(entry: Entry, body: ByteArray, charset: java.nio.charset.Charset?, url: String): List<String> {
         val document =
             Jsoup.parse(java.io.ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
@@ -155,10 +152,7 @@ class NetworkData(
         return rendered.take(50).map { io.luftaquila.hometty.core.printable(it.take(2048)) }
     }
 
-    /**
-     * Saves a fetch of [entry] with its [items] (newest first) and, when [announce], posts the
-     * items no earlier fetch had to [newItems]; the first fetch of a feed only records what it has.
-     */
+    /** Saves a fetch of [entry] and, when [announce], posts its new items. */
     suspend fun record(entry: Entry, items: List<String>, announce: Boolean = true): String {
         val bounded = items.take(50)
         val text = bounded.joinToString("\n\n").ifEmpty { "no matching entries" }
@@ -178,10 +172,7 @@ class NetworkData(
         return text
     }
 
-    /**
-     * The weather at [latitude], [longitude] from the chosen provider, in the weather format;
-     * [place] names where it is, the city falling back to the provider's name for it.
-     */
+    /** The weather at [latitude], [longitude] from the chosen provider, formatted. */
     suspend fun weather(latitude: Double, longitude: Double, place: Place? = null): String {
         val settings = store.snapshot()
         val units = settings[Settings.units]

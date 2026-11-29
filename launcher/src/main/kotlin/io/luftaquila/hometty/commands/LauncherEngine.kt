@@ -20,10 +20,7 @@ import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 
-/**
- * Runs launcher commands from argv, as the shell passes them: finds the implementation, parses
- * the arguments against its definition and reports output and the exit status.
- */
+/** Runs launcher commands from argv and reports output and the exit status. */
 @Singleton
 class LauncherEngine
 @Inject
@@ -89,10 +86,7 @@ constructor(
         }
     }
 
-    /**
-     * Names the shell found in the launcher's folders that are not commands: saved aliases, run
-     * by the shell itself, then app and package names, which open the app.
-     */
+    /** Names on the launcher's PATH that are not commands: aliases, then apps. */
     private suspend fun FlowCollector<CommandEvent>.pathTail(argv: List<String>) {
         val name = argv.first()
         val alias = entries.find("alias", name)
@@ -103,20 +97,16 @@ constructor(
         val catalog = catalog.get()
         val query = argv.joinToString(" ")
         if (!catalog.names(name, query)) throw CommandNotFoundException(name)
-        // A package name such as com.android.chrome opens that app, in the shell and in alias
-        // bodies alike; a name typed without quotes arrives as words, joined back here.
+        // A package name opens that app; an unquoted name arrives as words, joined here.
         val app = catalog.find(if (catalog.apps.value.any { it.packageName == name }) name else query)
-        // As in T-UI, a hidden app opens only through apps launch.
+        // A hidden app opens only through apps launch.
         if (entries.find("app", app.id)?.fields?.get("hidden") == "true") throw CommandNotFoundException(name)
         catalog.launch(app)
         if (settings.snapshot()[Settings.showLaunches])
             emit(CommandEvent.Output("→ ${app.label} (${app.packageName})"))
     }
 
-    /**
-     * [message] as the shell prints errors, `command: problem`, unless it names its command
-     * already, or hometty for errors about hometty itself.
-     */
+    /** [message] as `command: problem` unless it names its command or hometty. */
     private fun named(command: String, message: String): String =
         if (message.startsWith("$command:") || message.startsWith("hometty:")) message else "$command: $message"
 }

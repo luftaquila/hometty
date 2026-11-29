@@ -7,11 +7,7 @@ import android.media.session.PlaybackState
 
 /** Controls the player another app is running, through its media session. */
 class MusicAccess(private val context: Context) {
-    /**
-     * Sends [action] (play, pause, next or previous) to the newest other app's media session, or
-     * with no action tells which app it is and whether it plays. Android lists sessions only to an
-     * enabled notification listener.
-     */
+    /** Sends [action] to the newest other media session, or tells its app and state. */
     fun control(action: String): String {
         val sessions =
             context

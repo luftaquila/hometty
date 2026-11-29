@@ -46,8 +46,7 @@ class LauncherIntegrationTest {
                 androidx.lifecycle.ViewModelProvider(compose.activity)[HomeViewModel::class.java]
             }
 
-    // Settings and records as the test found them; @After puts them back, so no test sees another's
-    // changes and none needs its own cleanup for them.
+    // Settings and records as the test found them; @After puts them back.
     private lateinit var settingsBefore: io.luftaquila.hometty.core.SettingsSnapshot
     private lateinit var entriesBefore: List<io.luftaquila.hometty.core.Entry>
 
@@ -141,10 +140,7 @@ class LauncherIntegrationTest {
         else shell("cmd role remove-role-holder --user 0 android.app.role.HOME ${context.packageName} 0")
     }
 
-    /**
-     * Fails unless [label] names activities of [packageName] alone among those [intent] finds. A
-     * build left on the device under an older package name would be picked in their place.
-     */
+    /** Fails unless only [packageName] has activities named [label] for [intent]. */
     private fun assertOnlyPackageNamed(intent: android.content.Intent, label: String, packageName: String) {
         val manager = context.packageManager
         val others =
@@ -165,7 +161,7 @@ class LauncherIntegrationTest {
         compose.onNodeWithText(context.getString(TextR.string.home_default_choose)).performClick()
     }
 
-    /** Where cell [row], [column] starts in [TerminalSession.cells]: code points, then +6 foreground, +7 background, +8 attributes (1 bold, 8 default foreground). */
+    /** Start of cell [row], [column] in cells: code points, +6 fg, +7 bg, +8 attributes. */
     private fun cellIndex(session: TerminalSession, row: Int, column: Int) = 2 + (row * session.cols + column) * 10
 
     @Test
@@ -243,8 +239,7 @@ class LauncherIntegrationTest {
             waitFor("the HOME role", millis = 8000) {
                 roles.isRoleHeld(android.app.role.RoleManager.ROLE_HOME)
             }
-            // Granting HOME can replace the Activity tracked by the Compose test rule.
-            // Verify the real system HOME destination rather than querying that stale Activity.
+            // Granting HOME can replace the rule's activity: check the system HOME instead.
             val homeIntent =
                 android.content
                     .Intent(android.content.Intent.ACTION_MAIN)
@@ -340,8 +335,7 @@ class LauncherIntegrationTest {
             "clear; printf '\\033[44m      \\033[0m\\r\\355\\225\\234\\352\\270\\200\\n" +
                 "\\033[41m\\355\\225\\234\\033[0m\\nWIDE_GLYPHS_READY\\n'\n"
         )
-        // A resize can redraw the old prompt before this command finishes. Capture only after
-        // its final output arrives, so the pixel assertions inspect the two colored rows.
+        // Capture after the final output: a resize can redraw the old prompt first.
         waitFor("both wide glyph rows and the next prompt", session) {
             session.atPrompt.value &&
                 visibleText(session).lines().any { it.trimEnd() == "WIDE_GLYPHS_READY" }
@@ -957,8 +951,7 @@ class LauncherIntegrationTest {
     @Test
     fun aNotificationLineOpensItsNotificationAndCanHideItsApp(): Unit = runBlocking {
         val hub = (context.applicationContext as PlatformDependencies).notifications
-        // Exercise a real cross-package PendingIntent without starting the system Settings app,
-        // whose background ANR dialog can cover unrelated tests later in the suite.
+        // A real cross-package PendingIntent, without starting the system Settings app.
         val packageName = InstrumentationRegistry.getInstrumentation().context.packageName
         storage.set("notifications.enabled", "true")
         val terminal = homeTerminal()
@@ -984,14 +977,12 @@ class LauncherIntegrationTest {
                 )
             )
         fun lines() = compose.runOnUiThread { terminal.visibleText().lines() }
-        // Notices print in order, so once [text] from another app shows, everything posted
-        // before it has been handled.
+        // Notices print in order: once [text] shows, earlier posts are handled.
         suspend fun sentinel(text: String) {
             post("hometty-$text", io.luftaquila.hometty.core.NotificationContent("io.luftaquila.hometty.sentinel", "Sentinel", "S", text), false)
             waitFor("the sentinel $text", session) { text in unwrapped(session) }
         }
-        // A resize can redraw the old prompt before clear has run. Wait for output from this
-        // command, or a notice posted at that old prompt can be erased by the pending clear.
+        // Wait for this command's output: a pending clear can erase the notice.
         session.write("clear; printf 'NOTICE_READY\\n'\n")
         waitFor("the cleared notification screen", session) {
             session.atPrompt.value && lines().any { it.trimEnd() == "NOTICE_READY" }
@@ -1023,15 +1014,13 @@ class LauncherIntegrationTest {
         assertEquals(1, lines().count { "OPENME" in it })
 
         val y = (row + .5f) * terminal.lineHeight
-        // By default (tap to open off) the line taps like any other: nothing opens, which only
-        // shows once an activity start would have had time to happen.
+        // Tap to open off: the line taps like any other and opens nothing.
         touch(terminal, 100f, y)
         delay(1500)
         assertTrue(launcherFocused())
         storage.set("notifications.tapToOpen", "true")
         compose.waitUntil(5000) { compose.runOnUiThread { terminal.onNoticeTap != null } }
-        // Turned on, a tap opens what the notification opens. Opening another app's activity can
-        // take a while on a busy emulator.
+        // Tap to open on: a tap opens what the notification opens.
         touch(terminal, 100f, y)
         waitFor("its activity", session, 20000) { focused(packageName) }
         // A launcher activity's Back can return to the system home.
@@ -1179,8 +1168,7 @@ class LauncherIntegrationTest {
             }
         storage.set("appearance.fullscreen", "true")
         try {
-            // With the navigation bar hidden too, the first back or home gesture would only
-            // bring the bars back.
+            // With the navigation bar hidden too, the first gesture would only show the bars.
             withTimeoutOrNull(5000) { while (bars() != (false to true)) delay(100) }
                 ?: fail("status and navigation bars visible: ${bars()}")
         } finally {
@@ -1198,8 +1186,7 @@ class LauncherIntegrationTest {
         compose.runOnUiThread { model.navigate(Route.SettingsPage("apps")) }
         compose.onNodeWithTag("settingsList").performScrollToNode(hasTestTag("setting:notifications.format"))
         compose.onNodeWithTag("setting:notifications.format").performClick()
-        // The placeholders are in the editor, not in the description under the setting's name.
-        // The dialog's field: the settings search field sits behind it.
+        // The placeholders are in the dialog's field, the last one: search sits behind it.
         val field = compose.onAllNodes(hasSetTextAction()).onLast()
         field.performTextReplacement("AB")
         field.performTextInputSelection(androidx.compose.ui.text.TextRange(1))
@@ -1252,10 +1239,7 @@ class LauncherIntegrationTest {
         }
     }
 
-    /**
-     * Sends [times] taps 120 ms apart, or with [moveTo] a drag, to [terminal] at view coordinates;
-     * [end] can make the gesture end in a cancel instead.
-     */
+    /** Sends [times] taps or, with [moveTo], a drag to [terminal]; [end] can cancel it. */
     private fun touch(
         terminal: io.luftaquila.hometty.terminal.TerminalView,
         x: Float,
@@ -1300,8 +1284,7 @@ class LauncherIntegrationTest {
         waitFor("the typed line", session) { visibleText(session).lines().any { "echo bc > ct" in it } }
         val row = visibleText(session).lines().indexOfLast { "echo bc > ct" in it }
         val column = visibleText(session).lines()[row].indexOf("echo bc") + "echo ".length
-        // On "b": the cursor moves back before it, so typing puts "a" there. The arrow keys and
-        // the typing reach the shell in order.
+        // On "b": typing puts "a" before it, and keys reach the shell in order.
         touch(terminal, (column + .5f) * terminal.charWidth, (row + .5f) * terminal.lineHeight)
         session.write("a\n")
         waitFor("abc in ${result.name}", session) { result.exists() && result.readText().trim() == "abc" }
@@ -1532,8 +1515,7 @@ class LauncherIntegrationTest {
     fun theShellStartsWithNoSignalsBlocked(): Unit = runBlocking {
         val session = requireNotNull(homeTerminal().session)
         val result = File(context.filesDir, "home/sigblk").apply { delete() }
-        // The app's threads block SIGPIPE and others; the shell must not inherit that, or
-        // `big | head` never ends.
+        // The shell must not inherit the app's blocked signals, or `big | head` never ends.
         session.write("grep SigBlk /proc/\$\$/status > \"\$HOMETTY_DATA/sigblk\"\n")
         waitFor("sigblk", session) { result.exists() && result.length() > 0 }
         // SIGQUIT (3), SIGUSR1 (10) and SIGPIPE (13); bionic keeps its own real-time signal 32.
@@ -1616,8 +1598,7 @@ class LauncherIntegrationTest {
                 "printf 'BANNER\\n'\n"
         val session = TerminalSession(context, null, "", 100, setup)
         try {
-            // Sent before the shell has drawn anything: the terminal must not echo it above the
-            // startup output, and the shell still runs it at its prompt.
+            // Sent before the first prompt: not echoed above the startup output, still run.
             session.write("echo early > early-input\n")
             withTimeout(5000) {
                 while (!result.exists() || result.readText().trim() != "early") delay(50)
@@ -1877,8 +1858,7 @@ class LauncherIntegrationTest {
                     "cycle_a='cycle_b' cycle_b='cycle_a'; " +
                     "save_arg ${io.luftaquila.hometty.core.Shell.quote(payload)}; pipe_arg 'zz* x' > pipe.txt; " +
                     "cycle_a 2> cycle.err; printf '%s' \$? > cycle.code; " +
-                    // ls runs once first: the shell remembers where it found it, and the alias
-                    // must still take over at once.
+                    // ls runs once first, so the shell has remembered where it is.
                     "ls > /dev/null; alias ls='ls -d /'; ls > self.txt; unalias ls; printf done > done.txt\n"
             )
             waitFor("done.txt", session, 10000) { File(folder, "done.txt").exists() }
@@ -1907,8 +1887,7 @@ class LauncherIntegrationTest {
         }
         // Tags differ per run: a snoozed key (see the cleanup below) keeps later posts hidden.
         val run = System.currentTimeMillis().toString(36)
-        // `cmd notification post` posts as the shell package; the listener may still be
-        // connecting, so a post is repeated until it shows (an unchanged repeat is skipped).
+        // Posts as the shell package, repeated until the listener shows it.
         suspend fun post(tag: String, text: String) {
             withTimeout(15000) {
                 while (row("NOTICE HOMETTY_TEST: $text") < 0) {
@@ -1944,8 +1923,7 @@ class LauncherIntegrationTest {
             assertTrue(lines()[first], Regex("""^\[\d\d:\d\d:\d\d] NOTICE""").containsMatchIn(lines()[first]))
             waitFor("prompt below FIRST", session, 10000) { lines()[first + 1].endsWith("$") }
 
-            // Typing does not hold a notice back; the typed input stays on the redrawn prompt
-            // line and is still pending.
+            // Typing does not hold a notice back; the typed input stays pending.
             session.write("echo KEPT")
             post("second", "SECOND")
             val second = row("NOTICE HOMETTY_TEST: SECOND")
@@ -1954,8 +1932,7 @@ class LauncherIntegrationTest {
             session.write("\n")
             waitFor("KEPT output", session, 10000) { lines().any { it == "KEPT" } }
 
-            // While a command runs (the write marks it running at once), the notice waits for
-            // the next prompt.
+            // While a command runs, the notice waits for the next prompt.
             session.write("sleep 2; echo DONE\n")
             shell("cmd notification post -t HOMETTY_TEST hometty-$run-third THIRD")
             waitFor("THIRD after the command", session, 10000) { row("NOTICE HOMETTY_TEST: THIRD") >= 0 }
@@ -1979,8 +1956,7 @@ class LauncherIntegrationTest {
             waitFor("FOURTH in the new shell", session, 10000) { row("NOTICE HOMETTY_TEST: FOURTH") >= 0 }
         } finally {
             if (!listening) shell("cmd notification disallow_listener $component")
-            // There is no shell command to cancel them; snoozing clears the shade and the
-            // heads-up for the tests that follow.
+            // Snoozing clears them from the shade for the tests that follow.
             shell("cmd notification list")
                 .lines()
                 .filter { it.startsWith("0|com.android.shell|") && "|hometty-" in it }

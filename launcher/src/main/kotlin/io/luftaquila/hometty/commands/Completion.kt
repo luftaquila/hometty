@@ -35,10 +35,7 @@ constructor(private val catalog: Provider<AppCatalog>, private val entries: Entr
             .take(200)
     }
 
-    /**
-     * Candidates for the shell's line editor. Command names stay with the shell's own PATH
-     * completion, so only arguments are completed here.
-     */
+    /** Argument candidates for the shell's line editor; command names stay with PATH. */
     suspend fun line(line: String): List<String> {
         val words = Cli.completionWords(line)
         if (words.size <= 1) return emptyList()

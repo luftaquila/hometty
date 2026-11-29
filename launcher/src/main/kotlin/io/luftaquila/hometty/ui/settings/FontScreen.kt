@@ -32,10 +32,7 @@ import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
 import io.luftaquila.hometty.ui.TerminalFonts
 
-/**
- * Font and text size, previewed before saving like the theme screen. The size control sits above
- * the preview, which grows with the size, so dragging never moves the slider under the finger.
- */
+/** Font and text size, previewed before saving; the slider stays above the preview. */
 @Composable
 fun FontScreen(model: HomeViewModel, fonts: FontViewModel) {
     val context = LocalContext.current

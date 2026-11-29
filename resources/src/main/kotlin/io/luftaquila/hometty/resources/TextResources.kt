@@ -2,9 +2,7 @@ package io.luftaquila.hometty.resources
 
 import android.content.Context
 
-/**
- * Stable metadata keys use statically referenced Android resources (safe with resource shrinking).
- */
+/** Metadata keys mapped to resources by static reference, safe with shrinking. */
 object TextResources {
     val ids: Map<String, Int> =
         mapOf(

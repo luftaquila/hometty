@@ -25,11 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-/**
- * The launcher end of the CLI: the shell runs the APK's CLI through its normal PATH, and the CLI
- * sends its argv here over an app-private socket. Frames back: 1 stdout, 2 stderr, 3 exit code,
- * 4 shell code for the CLI to exec in the home shell.
- */
+/** CLI socket, launcher end. Frames: 1 stdout, 2 stderr, 3 exit code, 4 shell code. */
 @Singleton
 class ShellBridge
 @Inject
@@ -62,8 +58,7 @@ constructor(
                 "HOMETTY_COMMANDS" to links.commandDirectory.path,
                 // The home shell; launcher answers that are shell code (aliases) run in it.
                 "HOMETTY_SHELL" to io.luftaquila.hometty.terminal.BusyBox.executable(context).path,
-                // One lookup order for every name: launcher commands and aliases, BusyBox,
-                // Android's commands, then app names.
+                // Lookup order: launcher commands and aliases, BusyBox, Android, then app names.
                 "PATH" to
                     listOf(
                             links.commandDirectory.path,
@@ -131,8 +126,7 @@ constructor(
                     }
                 var code = 0
                 when (args.first()) {
-                    // The su shell function asks before it runs Android's su, so the message
-                    // names su.
+                    // Asked by the su shell function.
                     "__root" ->
                         if (settings.snapshot()[Settings.rootEnabled]) rootRequested.value = true
                         else {

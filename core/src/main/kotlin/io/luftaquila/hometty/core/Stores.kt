@@ -24,10 +24,7 @@ interface EntryStore {
 
     suspend fun put(kind: String, name: String, fields: Map<String, String>): Entry
 
-    /**
-     * Stores [change] applied to the current fields of [name] (empty when it does not exist yet)
-     * in one step, so concurrent changes to the same entry are not lost.
-     */
+    /** Stores [change] applied to the current fields of [name], in one step. */
     suspend fun modify(
         kind: String,
         name: String,

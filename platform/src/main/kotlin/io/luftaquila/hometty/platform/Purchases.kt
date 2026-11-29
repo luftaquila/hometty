@@ -26,10 +26,7 @@ object Products {
     val DONATIONS = listOf("donate_small", "donate_medium", "donate_large")
 }
 
-/**
- * Google Play donations. Each one is consumed once paid, so the same donation can be given any
- * number of times. Donations unlock nothing; every feature is free.
- */
+/** Google Play donations, consumed once paid so they can repeat. */
 class Purchases(context: Context) {
     sealed interface Event {
         data object Thanks : Event
@@ -53,10 +50,7 @@ class Purchases(context: Context) {
             .enableAutoServiceReconnection()
             .build()
 
-    /**
-     * Connects to Play, then loads the products and consumes donations paid since the last check
-     * (pending payments completed while the app was closed). Safe to call repeatedly.
-     */
+    /** Connects to Play, loads the products and consumes paid donations. */
     fun start() {
         if (client.isReady) {
             refresh()

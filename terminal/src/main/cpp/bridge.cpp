@@ -1,5 +1,4 @@
-// App-private CLI transport. Only argv is serialized; no command-string interpolation.
-// Frames from the launcher: 1 stdout, 2 stderr, 3 exit code, 4 shell code to exec in place.
+// App-private CLI transport, argv only. Frames: 1 stdout, 2 stderr, 3 exit, 4 shell code.
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -47,8 +46,7 @@ int main(int argc,char** argv) {
         if((type!=1 && type!=2 && type!=4)||size>1048576)return 125;
         std::vector<char> data(size);if(!transfer(fd,data.data(),size,false))return 125;
         if(type==4) {
-            // The launcher answered with shell code: the home shell (BusyBox ash) runs it, with
-            // this command's own arguments as $0, $1... so they never become shell text.
+            // Shell code from the launcher: run with our arguments as $0, $1..., never as text.
             close(fd);
             const char* shell=getenv("HOMETTY_SHELL");
             if(!shell || shell[0]!='/') { fputs("hometty: shell unavailable\n",stderr);return 126; }

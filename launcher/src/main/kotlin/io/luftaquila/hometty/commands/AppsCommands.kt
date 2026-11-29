@@ -116,10 +116,7 @@ constructor(
         }
     }
 
-    /**
-     * Launch statistics: the totals, then launched apps, most launched first, with their share of
-     * all launches. --limit shortens the list, not the totals.
-     */
+    /** Launch statistics: totals, then launched apps, most launched first. */
     private suspend fun CommandCall.status(catalog: AppCatalog) {
         val stored = entries.list("app").associateBy { it.name }
         val collator = java.text.Collator.getInstance()

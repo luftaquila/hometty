@@ -7,11 +7,7 @@ object Patterns {
         com.google.re2j.Pattern.compile(pattern)
     }
 
-    /**
-     * Roughly how many instructions [pattern] compiles to. RE2 copies a counted repetition's body
-     * that many times, so nesting multiplies: ((a{1000}){1000}){1000} would need a billion and
-     * exhaust memory, though each count is allowed.
-     */
+    /** Roughly how many instructions [pattern] compiles to; nested counts multiply in RE2. */
     fun size(pattern: String): Long {
         val outer = ArrayDeque<Long>()
         var current = 0L

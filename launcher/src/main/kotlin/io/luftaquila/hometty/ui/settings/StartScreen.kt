@@ -31,7 +31,7 @@ fun notificationAccessGranted(context: Context): Boolean =
 private fun granted(context: Context, permission: String) =
     ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
-/** A feature that needs a permission: what it enables, whether it is allowed, how to allow it. */
+/** A feature that needs a permission, and how to allow it. */
 private data class StartItem(
     val id: String,
     val title: Int,
@@ -88,10 +88,7 @@ private fun startItems(): List<StartItem> = buildList {
     )
 }
 
-/**
- * Getting started: the default home app and every permission, each with the feature it enables.
- * Opens once on first launch and stays reachable from the settings root.
- */
+/** Getting started: the default home app and every permission. */
 @Composable
 fun StartScreen(model: HomeViewModel) {
     val context = LocalContext.current

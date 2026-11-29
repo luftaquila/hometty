@@ -20,10 +20,7 @@ import kotlinx.coroutines.sync.withLock
 @Suppress("DEPRECATION")
 fun sharedStorage(): File = android.os.Environment.getExternalStorageDirectory()
 
-/**
- * The app's own folder ($HOMETTY_DATA): shell history and .shrc live here whatever the home is, since
- * the app cannot create files at the internal storage root. Also the home when nothing else opens.
- */
+/** The app's own folder ($HOMETTY_DATA): history and .shrc, and the fallback home. */
 fun appFolder(context: Context): File = File(context.filesDir, "home").apply { mkdirs() }
 
 @Singleton
@@ -56,8 +53,7 @@ constructor(
             if (session.value != null && session.value?.exit?.value == null) return
             if (!cleaned) {
                 cleaned = true
-                // A terminal deletes its setup file when it closes, which a killed process never
-                // does; files from before this process started belong to no terminal.
+                // A killed process leaves its setup file: delete those from earlier processes.
                 val started =
                     System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime() +
                         android.os.Process.getStartElapsedRealtime()
@@ -68,11 +64,9 @@ constructor(
             links.refresh()
             io.luftaquila.hometty.terminal.BusyBox.installApplets(context)
             session.value?.close()
-            // A failed start leaves no session, so the home screen offers retry and settings
-            // instead of a dead terminal.
+            // A failed start leaves no session, so the home screen offers retry.
             session.value = null
-            // A home folder that cannot be entered (removed, mistyped, no access) must not stop
-            // the shell: use the app's own folder and say so.
+            // A home folder that cannot be entered falls back to the app's folder.
             val data = appFolder(context)
             val requestedHome = prefs[Settings.shellHome].ifBlank { sharedStorage().path }
             home = if (io.luftaquila.hometty.core.usableHomeFolder(requestedHome)) requestedHome else data.path
@@ -96,18 +90,14 @@ constructor(
                         "export HISTFILE=\"\$HOMETTY_DATA/.sh_history\" HISTSIZE=$shellHistory HISTFILESIZE=$shellHistory\n"
                     )
                 else append("unset HISTFILE; HISTSIZE=0\n")
-                // BusyBox ash provides UTF-8 line editing, job control, history and native
-                // completion.
+                // BusyBox ash: UTF-8 line editing, job control, history and completion.
 
                 append(
                     "su() { hometty __root && command /system/bin/sh -c 'command su \"\$@\"' sh \"\$@\"; }\n"
                 )
-                // One word, one meaning: help, alias and unalias are the launcher's, which also
-                // cover the shell's. alias NAME=VALUE is saved (Settings > Aliases)
-                // and works at once; inside $HOMETTY_DATA/.shrc they stay plain shell aliases.
+                // help, alias and unalias are the launcher's; .shrc aliases stay plain.
                 append("help() { hometty help \"\$@\"; }\n")
-                // calc's * is arithmetic, not a file pattern: the alias turns file name expansion
-                // off for that line, and the function turns it back on before calc runs.
+                // calc turns file name expansion off for its line, so * is arithmetic.
                 append("command alias calc='set -f; __hometty_calc'\n")
                 append("__hometty_calc() { set +f; command calc \"\$@\"; }\n")
                 append(
@@ -115,8 +105,7 @@ constructor(
                         "  if [ -n \"\$HOMETTY_LOADING\" ]; then command alias \"\$@\"; return; fi\n" +
                         "  if [ \"\$#\" -eq 0 ]; then hometty alias; command alias; return; fi\n" +
                         "  case \"\$*\" in\n" +
-                        // The shell remembers where it found a command; forget it, so a new alias
-                        // of a name already run takes over at once.
+                        // Forget remembered command paths, so a new alias takes over at once.
                         "    *=*) hometty alias \"\$@\" && hash -r ;;\n" +
                         "    *) hometty alias \"\$@\" 2>/dev/null || command alias \"\$@\" ;;\n" +
                         "  esac\n" +
@@ -160,7 +149,7 @@ constructor(
             notices.attach(session.value)
         }
 
-    /** The shell's history file, which the shell's history command reads and a full reset deletes. */
+    /** The shell's history file. */
     fun historyFile(): File = File(appFolder(context), ".sh_history")
 
     fun stop() {
@@ -171,8 +160,5 @@ constructor(
     }
 }
 
-/**
- * Typed before a line the launcher puts at the prompt: Ctrl-E moves to the end of what is typed,
- * Ctrl-U then clears all of it (alone it keeps what follows the cursor).
- */
+/** Ctrl-E then Ctrl-U: clears the whole typed line before the launcher's text. */
 const val CLEAR_LINE = "\u0005\u0015"

@@ -29,8 +29,7 @@ constructor(
     override val commands =
         listOf(
             command(Commands.notes, gui = Route.Manage("note")) { notes() },
-            // BusyBox awk in the home shell computes it, so decimals, ^ and sqrt() work. Without an
-            // expression it reads one per line, where parentheses need no quotes, until an empty one.
+            // BusyBox awk in the home shell computes it; with no expression it reads lines.
             command(Commands.calc) {
                 exec(
                     "IFS=' '; [ \"\$#\" -eq 0 ] || exec awk -v OFMT=%.12g \"BEGIN { print (\$*) }\"\n" +
@@ -70,8 +69,7 @@ constructor(
                     }
                 )
             "add" -> {
-                // Named by time; a note added in the same millisecond takes the next number. modify
-                // checks and saves in one step, so two adds at once cannot pick the same name.
+                // Named by time; a note added in the same millisecond takes the next number.
                 var number = System.currentTimeMillis()
                 while (true) {
                     try {

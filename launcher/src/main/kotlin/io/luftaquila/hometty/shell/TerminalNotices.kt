@@ -25,12 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/**
- * Launcher messages in the home terminal, each after the time it happened: incoming
- * notifications, new feed items, app changes and the results of background work. They print for
- * as long as the app process runs, with or without a screen open; those that come while no shell
- * runs wait for the next one. A notification's lines open it when tapped.
- */
+/** Launcher messages in the home terminal, each after its time. */
 @Singleton
 class TerminalNotices
 @Inject
@@ -85,10 +80,7 @@ constructor(
             flush()
         }
 
-    /**
-     * Prints [posted] as its app's rule or the defaults say, unless an update of it would print
-     * the same line again (it changed only in text the format leaves out).
-     */
+    /** Prints [posted] by its rule or the defaults, unless it would repeat the last line. */
     private suspend fun show(posted: NotificationHub.Posted) {
         val settings = storage.snapshot()
         if (!settings[Settings.notificationsEnabled]) return
@@ -102,7 +94,7 @@ constructor(
     }
 
     /** Prints [text] after the current time. */
-    /** Prints [text] (feed items, rule output, messages) after the time, without control characters. */
+    /** Prints [text] after the time, without control characters. */
     fun print(text: String) = print(printable(text), null)
 
     private fun print(text: String, target: Target?) {

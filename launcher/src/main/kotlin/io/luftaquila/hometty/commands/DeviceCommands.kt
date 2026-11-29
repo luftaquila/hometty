@@ -15,7 +15,7 @@ constructor(
 ) : CommandGroup {
     override val commands =
         listOf(
-            // Apps can no longer switch these: each opens its settings.
+            // Apps cannot switch these: each opens its settings.
             command(Commands.wifi) { device.get().settings(AndroidSettings.Panel.ACTION_WIFI) },
             command(Commands.bluetooth) {
                 device.get().settings(AndroidSettings.ACTION_BLUETOOTH_SETTINGS)

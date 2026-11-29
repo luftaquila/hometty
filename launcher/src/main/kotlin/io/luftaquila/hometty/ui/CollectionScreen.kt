@@ -607,8 +607,7 @@ fun AppsScreen(model: HomeViewModel) {
         fun launches(app: io.luftaquila.hometty.platform.DeviceAccess.App) = AppLaunches.count(fields(app))
         val byName =
             Comparator<io.luftaquila.hometty.platform.DeviceAccess.App> { a, b -> collator.compare(a.label, b.label) }
-        // Favorites first. By name: then A-Z, ㄱ-ㅎ and other scripts, each sorted by the locale's
-        // collation. By launches: then every app, most launched first.
+        // Favorites first, then sections by name or every app by launches.
         val sections =
             buildList {
                 val favorites = visible.filter { fields(it)["favorite"] == "true" }
@@ -636,9 +635,7 @@ fun AppsScreen(model: HomeViewModel) {
         val headers = sections.runningFold(0) { at, (_, list) -> at + 1 + list.size }
         val listState = rememberLazyListState()
         val scope = rememberCoroutineScope()
-        // Sections are reached through a grid of them, from the header button or a section
-        // title, so nothing sits on the screen edges where the back gesture starts. Only the
-        // name order has sections to jump between.
+        // A grid of sections, away from the back-gesture edges; name order only.
         val labels = sections.map { (key, _) -> if (key.length == 1) key else "★" }
         val jumpable = !byLaunches && labels.size > 1
         Header(context.getString(TextR.string.label_apps), model::back) {

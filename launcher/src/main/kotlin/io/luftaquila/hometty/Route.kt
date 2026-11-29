@@ -6,10 +6,7 @@ sealed class Route(val path: String) {
 
     data object Start : Route("start")
 
-    /**
-     * A settings page: the overview (empty [page]), a section id, a setting category from
-     * `config CATEGORY`, `colors` or `changed`.
-     */
+    /** A settings page: the overview, a section, a `config` category, `colors` or `changed`. */
     data class SettingsPage(val page: String = "") :
         Route(if (page.isEmpty()) "settings" else "settings/$page")
 

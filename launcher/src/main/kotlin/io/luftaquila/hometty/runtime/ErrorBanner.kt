@@ -8,7 +8,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The one error message the screens show above their content, from any screen or the runtime. */
+/** The error message the screens show above their content. */
 @Singleton
 class ErrorBanner @Inject constructor() {
     private val _message = MutableStateFlow<String?>(null)

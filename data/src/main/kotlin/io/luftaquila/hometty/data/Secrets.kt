@@ -2,10 +2,7 @@ package io.luftaquila.hometty.data
 
 import android.content.Context
 
-/**
- * Values kept apart from the settings, so that backups and `config` never show them (the
- * OpenWeather key). Stored as plain text in app-private storage.
- */
+/** Values kept out of the settings, backups and `config` (the OpenWeather key). */
 class Secrets(context: Context) {
     private val preferences = context.getSharedPreferences("secrets", Context.MODE_PRIVATE)
 

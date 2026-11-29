@@ -14,13 +14,10 @@
 #include <vector>
 #include <deque>
 
-// dropped counts history lines discarded at the limit, so dropped + history index + screen row
-// numbers every line from the start of the session.
-// cells counts the cells the history holds, which bounds its memory however wide lines are.
+// dropped: history lines discarded at the limit; cells: cells the history holds.
 struct Screen { VTerm* term; VTermScreen* screen; std::deque<std::vector<VTermScreenCell>> history; int limit; long dropped; size_t cells; };
 static Screen* screen(jlong p) { return reinterpret_cast<Screen*>(p); }
-// A blank cell in the default colors, for columns past a saved line's width. A zeroed cell would
-// be RGB black and zero columns wide, which stalls libvterm's resize loop over popped lines.
+// Blank cell past a saved line's end; a zeroed one would stall libvterm's resize.
 static VTermScreenCell blank(Screen* s) {
     VTermScreenCell cell{}; cell.width=1;
     vterm_state_get_default_colors(vterm_obtain_state(s->term),&cell.fg,&cell.bg);
@@ -77,8 +74,7 @@ extern "C" JNIEXPORT jlongArray JNICALL Java_io_luftaquila_hometty_terminal_Nati
     jlong values[3]={cursor.row,cursor.col,s->dropped+static_cast<jlong>(s->history.size())};
     auto result=env->NewLongArray(3); env->SetLongArrayRegion(result,0,3,values); return result;
 }
-// One code point per column of an absolute line (0 empty, -1 the right half of a wide character),
-// or null when the line is no longer kept.
+// One code point per column of an absolute line; null when no longer kept.
 extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Native_line(JNIEnv* env,jobject,jlong ptr,jlong absolute) {
     auto s=screen(ptr); int rows,cols; vterm_get_size(s->term,&rows,&cols);
     long index=absolute-s->dropped; long history=s->history.size();
@@ -92,7 +88,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Nativ
     }
     auto result=env->NewIntArray(cols); env->SetIntArrayRegion(result,0,cols,line.data()); return result;
 }
-// Cells keep ANSI colors as palette indices and are converted when read, so a new palette also recolors existing output.
+// ANSI colors stay palette indices, so a new palette recolors old output.
 extern "C" JNIEXPORT void JNICALL Java_io_luftaquila_hometty_terminal_Native_palette(JNIEnv* env,jobject,jlong ptr,jintArray colors) {
     auto state=vterm_obtain_state(screen(ptr)->term); int n=std::min<int>(env->GetArrayLength(colors),16);
     std::vector<jint> rgb(n); env->GetIntArrayRegion(colors,0,n,rgb.data());
@@ -109,7 +105,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Nativ
         int defaults=(VTERM_COLOR_IS_DEFAULT_FG(&cell.fg)?8:0)|(VTERM_COLOR_IS_DEFAULT_BG(&cell.bg)?16:0);
         vterm_screen_convert_color_to_rgb(s->screen,&cell.fg);vterm_screen_convert_color_to_rgb(s->screen,&cell.bg);
         int i=2+(r*cols+c)*10;
-        // A cell's code points end at the first 0; reused scrollback buffers keep stale ones after it.
+        // Code points end at the first 0; reused buffers keep stale ones after it.
         bool ended=false;
         for(int cp=0;cp<6;cp++) { ended=ended || cell.chars[cp]==0; cells[i+cp]=ended || cell.chars[cp]==0xFFFFFFFF ? 0 : cell.chars[cp]; }
         cells[i+6]=0xFF000000|(cell.fg.rgb.red<<16)|(cell.fg.rgb.green<<8)|cell.fg.rgb.blue;
@@ -138,8 +134,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Nativ
         setsid(); int slave=open(slaveName,O_RDWR); if(slave<0)_exit(126); ioctl(slave,TIOCSCTTY,0);
         dup2(slave,0);dup2(slave,1);dup2(slave,2);if(slave>2)close(slave);close(fd);
         if(defer){close(gate[1]);char ready;ssize_t n;do{n=read(gate[0],&ready,1);}while(n<0 && errno==EINTR);close(gate[0]);if(n!=1)_exit(125);}
-        // The app's threads block SIGPIPE, SIGQUIT and SIGUSR1, and a blocked mask survives exec:
-        // the shell and its programs start with nothing blocked and default pipe and quit handling.
+        // Blocked signals survive exec: unblock them for the shell.
         sigset_t none;sigemptyset(&none);sigprocmask(SIG_SETMASK,&none,nullptr);
         signal(SIGPIPE,SIG_DFL);signal(SIGQUIT,SIG_DFL);
         if(chdir(dir.c_str())!=0)_exit(126); execve(exe.c_str(),argv.data(),envp.data());_exit(127);
@@ -168,7 +163,7 @@ extern "C" JNIEXPORT void JNICALL Java_io_luftaquila_hometty_terminal_Native_clo
 extern "C" JNIEXPORT jbyteArray JNICALL Java_io_luftaquila_hometty_terminal_Native_paste(JNIEnv* env,jobject,jlong ptr,jbyteArray text) {
     auto s=screen(ptr);auto data=env->GetByteArrayElements(text,nullptr);
     vterm_keyboard_start_paste(s->term);
-    // Paste bytes are user text; encode bracketed-paste delimiters using the current terminal mode.
+    // Paste is user text: bracketed-paste delimiters follow the current mode.
     size_t n=vterm_output_get_buffer_current(s->term);std::vector<char> bytes(n);
     vterm_output_read(s->term,bytes.data(),n);
     bytes.insert(bytes.end(),reinterpret_cast<char*>(data),reinterpret_cast<char*>(data)+env->GetArrayLength(text));

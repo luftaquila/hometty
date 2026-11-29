@@ -8,10 +8,7 @@ import io.luftaquila.hometty.R
 import io.luftaquila.hometty.core.Fonts
 import java.io.File
 
-/**
- * Terminal typefaces: the chosen font, then Jetendard for characters it lacks (Hangul in Latin-only
- * fonts), then the system fonts. The system monospace choice uses system fonts only.
- */
+/** Terminal typefaces: the chosen font, then Jetendard, then the system fonts. */
 object TerminalFonts {
     const val CUSTOM_FILE = "custom-font.ttf"
 

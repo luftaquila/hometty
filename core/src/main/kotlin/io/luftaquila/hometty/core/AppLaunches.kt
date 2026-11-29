@@ -2,10 +2,7 @@ package io.luftaquila.hometty.core
 
 import kotlin.math.roundToInt
 
-/**
- * How often each app was opened from the launcher, kept as the [FIELD] field of its "app" entry.
- * Launches from elsewhere (recent apps, notifications, other apps) are not counted.
- */
+/** App launches from the launcher, kept as the [FIELD] field of each "app" entry. */
 object AppLaunches {
     const val FIELD = "launches"
 
@@ -20,10 +17,7 @@ object AppLaunches {
     /** The first lines of `apps status`: apps launched and launches counted in all. */
     fun summary(total: Int, apps: Int): String = "apps: $apps\nlaunches: $total"
 
-    /**
-     * Lines of `apps status` after [summary]: each app's count, its share of [total] and its
-     * name. Counts and shares come first, right-aligned, so names of any width line up.
-     */
+    /** Count, share of [total] and name of each app, counts right-aligned. */
     fun table(rows: List<Pair<String, Int>>, total: Int): String {
         val width = rows.maxOfOrNull { it.second.toString().length } ?: 0
         return rows.joinToString("\n") { (name, launches) ->

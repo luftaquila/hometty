@@ -16,9 +16,7 @@ import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
 import kotlin.math.floor
 
-/**
- * Canvas is intentional: terminal coordinates and alternate screens are not a list of text rows.
- */
+/** Canvas: terminal cells and alternate screens are not rows of text. */
 class TerminalView(context: Context) : View(context) {
     var session: TerminalSession? = null
         set(value) {
@@ -38,10 +36,7 @@ class TerminalView(context: Context) : View(context) {
     var onModifiersConsumed: () -> Unit = {}
     /** Tap on an entered command: run it again. */
     var onCommandTap: (String) -> Unit = {}
-    /**
-     * Tap on a notice printed with an id (see [TerminalSession.announce]); null: such a line taps
-     * like any other.
-     */
+    /** Tap on a notice printed with an id; null: such a line taps like any other. */
     var onNoticeTap: ((Long) -> Unit)? = null
     /** The command under the last long press, for the context menu; null elsewhere. */
     var pressedCommand: String? = null
@@ -117,8 +112,7 @@ class TerminalView(context: Context) : View(context) {
     init {
         isFocusable = true
         isFocusableInTouchMode = true
-        // The terminal always holds focus for typing; Android's gray focus overlay (shown after
-        // hardware key input) would tint the whole terminal.
+        // No focus highlight: the terminal always holds focus.
         defaultFocusHighlightEnabled = false
         contentDescription = context.getString(TextR.string.label_interactive_terminal)
     }
@@ -134,8 +128,7 @@ class TerminalView(context: Context) : View(context) {
         charWidth = paint.measureText("M")
         lineHeight = paint.fontSpacing
         baseline = -paint.fontMetrics.top
-        // The launcher changes the view size once per keyboard show or hide, so the grid follows
-        // at once rather than after a delay that leaves rows under the keyboard.
+        // The grid follows each size change at once, so no rows stay under the keyboard.
         removeCallbacks(resizeGrid)
         post(resizeGrid)
     }
@@ -154,8 +147,7 @@ class TerminalView(context: Context) : View(context) {
             while (c < session.cols) {
                 val i = 2 + (r * session.cols + c) * 10
                 if (i + 9 >= cells.size) break
-                // A wide glyph's second column keeps whatever colors that column had before, so
-                // the glyph's own cell colors both columns.
+                // A wide glyph's cell colors both its columns.
                 val width = if (cells[i + 9] == 2 && c + 1 < session.cols) 2 else 1
                 val reverse = cells[i + 8] and 4 != 0
                 val fg = if (cells[i + 8] and 8 != 0) foregroundColor else cells[i + 6]
@@ -233,8 +225,7 @@ class TerminalView(context: Context) : View(context) {
         drawSelection(canvas)
     }
 
-    // Selecting text to copy: cells of absolute lines, so a selection stays on its text while the
-    // view scrolls or output arrives.
+    // Text selection over absolute lines, so it stays on its text while scrolling.
 
     private data class Cell(val row: Long, val column: Int) : Comparable<Cell> {
         override fun compareTo(other: Cell) = compareValuesBy(this, other, Cell::row, Cell::column)
@@ -262,10 +253,7 @@ class TerminalView(context: Context) : View(context) {
         return x to (cell.row - firstShownRow(session) + 1) * lineHeight + handleRadius
     }
 
-    /**
-     * Selects the word under the last long press, or the line's text when that is blank, with
-     * handles to change the selection and a floating Copy action.
-     */
+    /** Selects the word under the last long press, or its line's text. */
     fun startSelection() {
         val session = session ?: return
         // The pressed line, even if output moved it while the menu was open.
@@ -455,8 +443,7 @@ class TerminalView(context: Context) : View(context) {
 
         override fun getEditable() = buffer
 
-        // Keep the document the IME sees after commitText. Gboard can reopen a committed
-        // syllable with setComposingRegion/replaceText; clearing this document appends duplicates.
+        // Kept after commitText: Gboard reopens committed syllables, clearing duplicates them.
         private var sentText = ""
         val pendingText: String
             get() = getComposingSpanStart(buffer).let { if (it >= 0) buffer.substring(it) else "" }
@@ -480,8 +467,7 @@ class TerminalView(context: Context) : View(context) {
             finishComposingText()
             // Enter may be delivered before the IME closes its outer batch.
             synchronizeText()
-            // A control key hands cursor ownership back to the terminal application.
-            // Reset context without erasing the text already sent to the PTY.
+            // A control key gives the cursor back to the program: reset the IME, keep sent text.
             buffer.clear()
             removeComposingSpans(buffer)
             android.text.Selection.setSelection(buffer, 0)
@@ -658,8 +644,7 @@ class TerminalView(context: Context) : View(context) {
                 event.metaState and (KeyEvent.META_CTRL_MASK or KeyEvent.META_ALT_MASK).inv()
             )
         var escape = event.isAltPressed
-        // Right Alt is AltGr on layouts that put characters on it (@ { } [ ] on German or
-        // French keyboards); elsewhere it is Alt.
+        // Right Alt is AltGr where the layout puts characters on it; elsewhere Alt.
         if (event.metaState and KeyEvent.META_ALT_RIGHT_ON != 0) {
             val altGr = event.getUnicodeChar(event.metaState and KeyEvent.META_CTRL_MASK.inv())
             if (altGr > 0 && altGr != cp) {
@@ -708,10 +693,7 @@ class TerminalView(context: Context) : View(context) {
     private fun noticeUnder(y: Float): Long? =
         session?.noticeAt(floor(y / lineHeight).toInt(), scrollback)
 
-    /**
-     * A tap at [x], [y] on the line being typed moves its cursor there; false elsewhere. Unfinished
-     * IME text goes in at the cursor first, leaving the cursor after it.
-     */
+    /** A tap on the typed line moves its cursor there; false elsewhere. */
     private fun moveCursorTo(x: Float, y: Float): Boolean {
         val session = session ?: return false
         var characters =

@@ -19,19 +19,14 @@ object BusyBox {
         return link
     }
 
-    /**
-     * Links every applet name to BusyBox in the folder of [executable]. The shell puts that folder
-     * on PATH after the launcher's commands and before Android's, so a name means the same thing
-     * in the shell, in scripts and in launcher aliases; no shell aliases are involved.
-     */
+    /** Links every applet name to BusyBox in the folder of [executable]. */
     @Synchronized
     fun installApplets(context: Context): File {
         val busybox = executable(context)
         val directory = requireNotNull(busybox.parentFile)
         val bundled = File(context.applicationInfo.nativeLibraryDir, "libbusybox.so")
         val stamp = File(directory, ".applets")
-        // The library path changes on every app update while APK file times stay fixed, so the
-        // links are current only if they were made for this exact path.
+        // Links are current only if made for this exact library path.
         val version = "${bundled.path}:${bundled.length()}"
         if (stamp.isFile && stamp.readText() == version) return directory
         val process = ProcessBuilder(busybox.absolutePath, "--list").redirectErrorStream(true).start()

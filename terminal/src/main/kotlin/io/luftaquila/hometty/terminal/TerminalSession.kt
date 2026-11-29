@@ -102,11 +102,7 @@ class TerminalSession(
     @Volatile private var closed = false
     private val reader: Job
     private val writer: Job
-    /**
-     * Input that arrives before the shell's first prompt (OSC 133;A), replayed once it is drawn.
-     * Until then the terminal is still in cooked mode and echoes keys among the startup output,
-     * above the prompt. Null: input goes straight to the shell.
-     */
+    /** Input before the first prompt, replayed once it is drawn; null: input goes straight on. */
     @Volatile private var early: MutableList<() -> Unit>? =
         if (shellSetup.contains("\u001b]133;A")) mutableListOf() else null
     private var fallbackStarted = false
@@ -182,9 +178,7 @@ class TerminalSession(
                     while (isActive && !closed) {
                         val bytes = Native.read(process[0]) ?: break
                         if (bytes.isEmpty()) continue
-                        // The shell runs from its first output on (it may wait for the view's
-                        // size first). A prompt without the mark (.shrc may replace PS1) must
-                        // not hold input for good.
+                        // A prompt without marks (.shrc PS1) must not hold input.
                         if (!fallbackStarted && early != null) {
                             fallbackStarted = true
                             scope.launch {
@@ -203,8 +197,7 @@ class TerminalSession(
                                 if (response.isNotEmpty()) writes.trySend(response)
                             }
                             if (prompted) {
-                                // Enter or ^C left the last prompt. A prompt drawn while still
-                                // at it is a redraw (resize, notice): the typed input remains.
+                                // A prompt drawn while still at it is a redraw: input stays.
                                 if (!atPrompt.value) inputPending.value = false
                                 atPrompt.value = true
                             }
@@ -230,10 +223,7 @@ class TerminalSession(
             true
         }
 
-    /**
-     * Replays input held for the first prompt, in order. Under the lock, so input typed meanwhile
-     * waits for it and cannot overtake it.
-     */
+    /** Replays held input in order, under the lock so new input cannot overtake it. */
     private fun release() {
         synchronized(monitor) {
             val held = early ?: return
@@ -278,12 +268,7 @@ class TerminalSession(
             promptStart = null
         }
 
-    /**
-     * Shows [text] (lines, optionally with SGR colors) on its own lines, between shell output:
-     * above the prompt right away when the shell waits there, typed input or not, otherwise just
-     * before the next prompt. [noticeAt] finds it by [id] while it stays on screen. False when
-     * this terminal has ended.
-     */
+    /** Shows [text] between shell output, above the waiting prompt or before the next one. */
     fun announce(text: String, id: Long? = null): Boolean =
         synchronized(monitor) {
             if (pointer == 0L || closed || _exit.value != null) return false
@@ -301,8 +286,7 @@ class TerminalSession(
         val p = Native.position(pointer)
         val up = (p[2] + p[0] - row).toInt()
         if (up !in 0 until rows) return
-        // Rows from the prompt start to the cursor as the shell counts them: its prompt starts
-        // at column 0, on screen at [column].
+        // Rows from the prompt start to the cursor as the shell counts them.
         val shellUp = (up * cols + p[1].toInt() - column) / cols
         val out = StringBuilder("\r")
         if (up > 0) out.append("\u001b[${up}A")
@@ -311,12 +295,9 @@ class TerminalSession(
         if (column > 0) out.append("\r\n")
         Native.feed(pointer, out.toString().toByteArray())
         feedNotices()
-        // The shell redraws its prompt here; a notice that comes before that redraw goes above
-        // this line, not above the old prompt and over the notices just printed.
+        // The shell redraws its prompt here; later notices go above this line.
         promptStart = Native.position(pointer).let { (it[2] + it[0]) to 0 }
-        // Leave the cursor where the shell will look for its prompt: it moves up shellUp rows,
-        // then draws the prompt and the typed input again. Keys already on their way are drawn
-        // relative to the same place, and the redraw repeats them.
+        // Leave the cursor where the shell redraws its prompt and typed input.
         Native.feed(pointer, "\n".repeat(shellUp).toByteArray())
         _revision.value++
         Native.signal(process[0], process[1], OsConstants.SIGWINCH)
@@ -340,10 +321,7 @@ class TerminalSession(
         }
     }
 
-    /**
-     * The id of the notice shown on view row [viewRow] while scrolled back [scrollback] lines,
-     * when that line still holds it (not cleared or overwritten since).
-     */
+    /** The id of the notice on view row [viewRow] while scrolled back [scrollback] lines. */
     fun noticeAt(viewRow: Int, scrollback: Int): Long? =
         synchronized(monitor) {
             if (pointer == 0L) return null
@@ -382,12 +360,7 @@ class TerminalSession(
     /** Where the prompt ended: absolute line and column of the first input cell. */
     private var inputStart: Pair<Long, Int>? = null
 
-    /**
-     * Feeds output, noting where each prompt starts (OSC 133;A) and the cursor right after each
-     * prompt-end mark (OSC 133;B) in PS1. BusyBox emits OSC 133;C after drawing the complete
-     * input and before echoing Enter; its other newlines may just wrap a long input line.
-     * Waiting notices are printed just before a new prompt.
-     */
+    /** Feeds output, tracking OSC 133 marks; only 133;C means Enter, not a wrap. */
     private fun feedMarkingInput(output: ByteArray) {
         val combined = markRemainder + output
         // A PTY read can end in the middle of any mark. Keep that suffix for the next read.
@@ -476,10 +449,7 @@ class TerminalSession(
         }
     }
 
-    /**
-     * The command shown on view row [viewRow] while scrolled back [scrollback] lines, when that
-     * line still holds it (not cleared or overwritten since).
-     */
+    /** The command on view row [viewRow] while scrolled back [scrollback] lines. */
     fun commandAt(viewRow: Int, scrollback: Int): String? =
         synchronized(monitor) {
             if (pointer == 0L) return null
@@ -492,16 +462,10 @@ class TerminalSession(
     /** The absolute line shown on the first view row when not scrolled back. */
     fun topRow(): Long = synchronized(monitor) { if (pointer == 0L) 0 else Native.position(pointer)[2] }
 
-    /**
-     * One code point per column of absolute line [row] (0 empty, -1 the right half of a wide
-     * character); null when it is no longer kept.
-     */
+    /** One code point per column of line [row] (0 empty, -1 wide right half); null if gone. */
     fun line(row: Long): IntArray? = synchronized(monitor) { if (pointer == 0L) null else Native.line(pointer, row) }
 
-    /**
-     * The text from absolute line [startRow], column [startColumn] through line [endRow], column
-     * [endColumn], both included: a line per row, without trailing blanks.
-     */
+    /** Text between two absolute positions, both included, a line per row. */
     fun text(startRow: Long, startColumn: Int, endRow: Long, endColumn: Int): String =
         synchronized(monitor) {
             if (pointer == 0L) return ""
@@ -515,19 +479,14 @@ class TerminalSession(
                             )
                             .orEmpty()
                     )
-                    // A row filled to its last column went on in the next one: no line break
-                    // where the terminal wrapped it.
+                    // A row filled to its last column wrapped: no line break here.
                     if (row < endRow && Native.line(pointer, row)?.lastOrNull().let { it == null || it == 0 })
                         append('\n')
                 }
             }
         }
 
-    /**
-     * How many characters the cursor of the line typed at the prompt must move (negative: left)
-     * to reach view row [viewRow], column [column] with the view scrolled back [scrollback] lines;
-     * past the typed text it goes to the end. Null when that cell is not on the typed line.
-     */
+    /** Cursor moves on the typed line to reach a view cell; null when off the line. */
     fun charactersTo(viewRow: Int, column: Int, scrollback: Int): Int? =
         synchronized(monitor) {
             if (pointer == 0L || _exit.value != null || !atPrompt.value) return null
@@ -536,16 +495,13 @@ class TerminalSession(
             val top = position[2]
             fun index(row: Long, column: Int) = (row - startRow) * cols + column
             val cursor = index(top + position[0], position[1].toInt())
-            // Where each character starts, from the input start to the screen's end; the shell
-            // clears what follows the typed text, so its end is the last character that is not
-            // blank, or the cursor after typed spaces.
+            // Where each typed character starts, through the last non-blank or the cursor.
             val starts = mutableListOf<Long>()
             var end = cursor
             for (row in startRow until top + rows) {
                 val cells = Native.line(pointer, row) ?: break
                 for (c in (if (row == startRow) startColumn else 0) until cells.size) {
-                    // -1: a wide character's right half; 0: an empty cell, such as the one left
-                    // at a row's end when a wide character wrapped to the next.
+                    // -1: a wide character's right half; 0: an empty cell.
                     if (cells[c] == -1 || cells[c] == 0) continue
                     starts += index(row, c)
                     if (cells[c] > 0 && cells[c] != ' '.code) end = maxOf(end, index(row, c) + 1)
@@ -639,10 +595,7 @@ private val ZERO_WIDTH =
         Character.FORMAT,
     ).map { it.toInt() }
 
-/**
- * How a notice's first line reads on screen, as far as it is sure to: a cell keeps one code
- * point, so text stops before the first mark that combines with the one before it.
- */
+/** A notice's first line as the screen holds it, up to the first combining mark. */
 private fun noticeStart(notice: String): String =
     notice.replace(SGR, "").lineSequence().first().take(10).takeWhile {
         Character.getType(it) !in ZERO_WIDTH

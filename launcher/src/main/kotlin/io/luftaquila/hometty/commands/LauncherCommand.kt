@@ -108,10 +108,7 @@ class CommandCall(
         out((if (limit == null) records else records.take(limit)).joinToString("\n"))
     }
 
-    /**
-     * Runs [block]; an error from it names [target] first, so the terminal prints
-     * `command: target: problem`. Usage errors name the command themselves and pass unchanged.
-     */
+    /** Runs [block]; its errors name [target] first, except usage errors. */
     suspend fun <T> about(target: String, block: suspend () -> T): T =
         try {
             block()

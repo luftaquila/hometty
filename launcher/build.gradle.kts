@@ -28,8 +28,7 @@ android {
         compose = true
         buildConfig = true
     }
-    // Play upload key, read from Gradle properties (~/.gradle/gradle.properties), never from the
-    // project. Without them the release build is unsigned.
+    // Play upload key from Gradle properties; without it the release build is unsigned.
     val uploadStoreFile = providers.gradleProperty("homettyUploadStoreFile").orNull
     signingConfigs {
         if (uploadStoreFile != null) {
@@ -60,8 +59,7 @@ android {
         abortOnError = true
         checkReleaseBuilds = true
         checkDependencies = true
-        // MainActivity handles only keyboard configuration changes; every change that affects
-        // resources recreates it, so strings read through LocalContext cannot go stale.
+        // LocalContext strings cannot go stale: resource changes recreate MainActivity.
         warning += "LocalContextGetResourceValueCall"
     }
 }

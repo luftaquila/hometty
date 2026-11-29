@@ -27,11 +27,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/**
- * What the launcher does for as long as its process runs, whichever screen is open: starting the
- * home shell, reacting to settings, keeping the shell's command names current, screen-off and
- * package events, and RSS work while the launcher is in the foreground.
- */
+/** Launcher work for as long as the process runs, whichever screen is open. */
 @Singleton
 class LauncherRuntime
 @Inject
@@ -49,10 +45,7 @@ constructor(
     private var started = false
     private var foregroundWork: Job? = null
 
-    /**
-     * Launcher windows whose screens are alive. A window left from before the launcher became the
-     * home app can close after the home one opened; the terminal belongs to that one by then.
-     */
+    /** Launcher windows alive; the shell stops with the last. */
     private val windows = java.util.concurrent.atomic.AtomicInteger()
 
     private val _ready = MutableStateFlow(false)
@@ -60,10 +53,7 @@ constructor(
     /** The home shell has started at least once. */
     val ready = _ready.asStateFlow()
 
-    /**
-     * The home terminal is on screen and nothing else is: set by the UI. RSS command rules only
-     * run then, so they never act over another screen.
-     */
+    /** The home terminal alone is on screen; RSS command rules run only then. */
     val atHome = MutableStateFlow(false)
 
     /** Starts the runtime once; each launcher window calls this when it first appears. */
@@ -73,8 +63,7 @@ constructor(
         started = true
         scope.launch {
             failures("Startup") {
-                // Android may leave the listener unbound after the process dies; with access
-                // allowed this binds it again (nothing happens when it is bound).
+                // Rebinds the listener Android may leave unbound after the process dies.
                 if (
                     androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context)
                         .contains(context.packageName)
@@ -192,8 +181,7 @@ constructor(
                         catalog.refresh()
                         if (intent == null || !storage.snapshot()[Settings.showChanges])
                             return@failures
-                        // An update arrives as removed and added again, both replacing: the
-                        // added half says it.
+                        // An update arrives as removed and added again: the added half reports it.
                         val replacing = intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
                         val added = intent.action == Intent.ACTION_PACKAGE_ADDED
                         if (replacing && !added) return@failures
@@ -231,10 +219,7 @@ constructor(
     private val network: NetworkData,
     private val banner: ErrorBanner,
 ) {
-    /**
-     * One pass over the enabled feeds: those not fetched within the feed interval are fetched
-     * (new items print through [TerminalNotices]).
-     */
+    /** One pass over the enabled feeds: fetches those due. */
     suspend fun poll() {
         val prefs = storage.settings.first()
         if (!prefs[Settings.rssEnabled]) return

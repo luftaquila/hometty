@@ -27,7 +27,7 @@ data class StatusTextStyle(
     }
 }
 
-/** Separate from the template: editing appearance never rewrites user text. Row keys are zero-based. */
+/** Kept apart from the template text; row keys are zero-based. */
 @Serializable
 data class StatusAppearance(
     val text: StatusTextStyle = StatusTextStyle(),

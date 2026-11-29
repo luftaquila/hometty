@@ -84,8 +84,7 @@ object Settings {
             "privacy",
         )
 
-    // Definitions in list order. Title "label_set_X" and description "label_set_X_desc" for every
-    // key; see strings.xml.
+    // Definitions in list order; strings are label_set_X and label_set_X_desc.
     private val definitions = mutableListOf<SettingDefinition>()
 
     private fun <T : Setting<*>> define(setting: T): T = setting.also { definitions += it.definition }
@@ -212,7 +211,6 @@ object Settings {
         bool("notifications.enabled", "label_set_notifications_enabled", true)
     val includeByDefault =
         bool("notifications.includeByDefault", "label_set_include_by_default", true)
-    /** T-UI's click_notification; off unless turned on. */
     val notificationTapOpen =
         bool("notifications.tapToOpen", "label_set_notification_tap_open", false)
     val notificationFormat =
@@ -254,10 +252,7 @@ object Settings {
             else -> null
         }
 
-    /**
-     * The rows to show: settings whose switch is off are hidden, and so are the weather settings
-     * with the weather off; the weather interval only matters for {weather} in the status lines.
-     */
+    /** The rows to show: settings behind an off switch are hidden. */
     fun visibleSettings(snapshot: SettingsSnapshot): List<SettingDefinition> =
         terminalUi.filter { definition ->
             val weatherOn = snapshot[weatherProvider] != "off"
@@ -321,10 +316,7 @@ object Fonts {
     val choices = bundled + SYSTEM + CUSTOM
 }
 
-/**
- * A theme preset. [palette] holds the 16 ANSI colors (0-7 normal, 8-15 bright); [input] colors the
- * prompt and typed text; [accent] colors the settings UI when it differs from [input].
- */
+/** A theme preset: 16 ANSI colors, prompt color and settings accent. */
 data class Theme(
     val background: String,
     val foreground: String,
@@ -342,7 +334,7 @@ object Themes {
     private val KEY
         get() = Settings.theme.key
 
-    /** libvterm's built-in palette: the colors the terminal used before themes had palettes. */
+    /** libvterm's built-in palette. */
     val vterm =
         listOf(
             "#000000",
@@ -526,10 +518,7 @@ object Themes {
     private fun matches(snapshot: SettingsSnapshot, name: String): Boolean =
         values(name).all { (key, value) -> key == KEY || snapshot.string(key).equals(value, true) }
 
-    /**
-     * The preset whose palette and cursor the terminal uses: the saved preset, or else the preset
-     * whose colors are saved (settings written before presets were saved by name).
-     */
+    /** The preset in use: the saved one, or the one whose colors are saved. */
     fun base(snapshot: SettingsSnapshot): String =
         snapshot.values[KEY] ?: presets.keys.firstOrNull { matches(snapshot, it) } ?: "default"
 

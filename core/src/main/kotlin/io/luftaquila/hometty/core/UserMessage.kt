@@ -1,15 +1,9 @@
 package io.luftaquila.hometty.core
 
-/**
- * A locale-independent error; Android resolves its key and positional arguments at presentation.
- */
+/** A locale-independent error; its key and arguments resolve when shown. */
 class UserMessage(val key: String, vararg val arguments: Any) : IllegalArgumentException(key)
 
-/**
- * A shell home folder the app can enter: blank (internal storage) or an existing directory
- * with search permission. Checked when the setting is changed and when a shell starts, never when
- * saved settings load, so a folder that goes away later cannot discard the other settings.
- */
+/** A home folder the shell can enter: blank (internal storage) or a searchable directory. */
 fun usableHomeFolder(path: String): Boolean =
     path.isBlank() || java.io.File(path).let { it.isDirectory && it.canExecute() }
 

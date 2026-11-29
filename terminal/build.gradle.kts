@@ -32,8 +32,7 @@ dependencies {
     implementation(libs.coroutines)
 }
 
-// The script keeps its source and object caches next to jniLibs, so it builds into a fixed
-// directory; each variant then gets a copy as a generated jniLibs source directory.
+// Built into a fixed directory, copied into each variant's jniLibs.
 val busyBoxLibs = layout.buildDirectory.dir("busybox/jniLibs")
 val buildBusyBox =
     tasks.register<Exec>("buildBusyBox") {

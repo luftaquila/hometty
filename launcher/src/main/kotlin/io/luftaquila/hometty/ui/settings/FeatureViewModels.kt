@@ -74,10 +74,7 @@ constructor(
     /** Bumped when the imported font file changes, so typefaces built from it are rebuilt. */
     val revision = MutableStateFlow(0)
 
-    /**
-     * Stores [source] as the imported font. The font screen selects it in its unsaved draft
-     * through [imported].
-     */
+    /** Stores [source] as the imported font. */
     fun import(source: Uri, imported: () -> Unit = {}) = launchAction {
         withContext(Dispatchers.IO) {
             val bytes =

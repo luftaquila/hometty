@@ -30,11 +30,7 @@ object NotificationLines {
 
     private val placeholder = Regex("\\{(app|package|title|text|bigtext|subtext)\\}")
 
-    /**
-     * The terminal text for a notification, or null when its app's [rule] (null: the app has
-     * none) or the defaults leave it out. The app name takes the theme's accent; a rule's
-     * color colors the whole text instead.
-     */
+    /** The terminal text for a notification; null when its rule or the defaults leave it out. */
     fun line(rule: Entry?, settings: SettingsSnapshot, content: NotificationContent): String? {
         if (rule == null && !settings[Settings.includeByDefault]) return null
         val fields = rule?.fields.orEmpty()
@@ -57,11 +53,7 @@ object NotificationLines {
         }
     }
 
-    /**
-     * [format] with its placeholders filled in, as plain printable runs: `{app}`, `{package}`,
-     * `{title}`, `{text}` (the short text, else the full one), `{bigtext}` (the full text, else
-     * the short one) and `{subtext}`.
-     */
+    /** [format] with its placeholders filled in, as printable runs. */
     fun runs(format: String, content: NotificationContent): List<Run> {
         val values =
             mapOf(
@@ -85,7 +77,7 @@ object NotificationLines {
         return trimLines(runs.filter { it.text.isNotEmpty() })
     }
 
-    /** [text] in 24-bit [color] (`#RRGGBB` or `#RRGGBBAA`, alpha left out); blank keeps the terminal's color. */
+    /** [text] in the RGB of [color]; blank keeps the terminal's color. */
     fun colored(text: String, color: String): String {
         if (color.isBlank()) return text
         val rgb = colorRgb(color).joinToString(";")
@@ -95,10 +87,7 @@ object NotificationLines {
     /** The app name's color: the theme's accent, as in the settings screens. */
     fun appColor(settings: SettingsSnapshot): String = Themes.accent(settings)
 
-    /**
-     * The color of the time before each launcher message: the text color faded toward the
-     * background, less where the text has little contrast already, so it stays readable.
-     */
+    /** The time's color: the text color faded toward the background, still readable. */
     fun timeColor(settings: SettingsSnapshot): String {
         val foreground = rgb(settings[Settings.foreground])
         val background = rgb(settings[Settings.background])
@@ -155,11 +144,7 @@ object NotificationLines {
 
 }
 
-/**
- * Text from outside the app (notifications, feeds, app names, command output) without control
- * characters, so it can only print: an escape sequence in it must not reach the terminal. Line
- * breaks stay; a tab becomes a space.
- */
+/** Outside text without control characters, so no escape sequence reaches the terminal. */
 fun printable(text: String): String =
     buildString {
         text.replace("\r\n", "\n").replace('\r', '\n').forEach { c ->

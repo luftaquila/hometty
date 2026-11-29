@@ -291,8 +291,7 @@ fun PreferenceRow(
                 if (!summary.isNullOrBlank())
                     Text(
                         summary,
-                        // Lines break between words (Korean included) and stay balanced, so a
-                        // description never ends with one stray syllable.
+                        // Balanced line breaks between words, Korean included.
                         style =
                             MaterialTheme.typography.bodyMedium.copy(
                                 lineBreak =
@@ -458,8 +457,7 @@ fun PreferenceSlider(
                     shadowElevation = 2.dp,
                 ) {}
             },
-            // A thin track that runs under the thumb: the default leaves a gap around the thumb
-            // that swallows the filled part near the start, so small values showed no track.
+            // A thin track under the thumb, so small values still show a track.
             track = {
                 SliderDefaults.Track(
                     it,

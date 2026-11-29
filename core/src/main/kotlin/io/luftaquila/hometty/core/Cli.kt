@@ -1,6 +1,6 @@
 package io.luftaquila.hometty.core
 
-/** One schema drives argv validation, help and completion. Shell expansion happens before this. */
+/** One schema drives argv validation, help and completion. */
 data class CliOption(
     val name: String,
     val short: Char? = null,
@@ -50,10 +50,7 @@ class CliUsageException(message: String) : IllegalArgumentException(message)
 class CommandNotFoundException(name: String) : IllegalArgumentException("$name: command not found")
 
 object Cli {
-    /**
-     * One record for the terminal: [title] in bold, then each field on its own line as
-     * "name: value", so nothing runs on past a phone's width.
-     */
+    /** A terminal record: [title] in bold, then one "name: value" line per field. */
     fun record(title: String, vararg fields: Pair<String, String>): String =
         "\u001b[1m$title\u001b[0m" + fields.joinToString("") { (name, value) -> "\n  $name: $value" }
 
@@ -221,10 +218,7 @@ object Cli {
         return words
     }
 
-    /**
-     * Candidates for the last of [words] (command, then arguments). Operands naming saved or
-     * installed things ask [dynamic]; the rest come from the command definitions.
-     */
+    /** Candidates for the last of [words]; [dynamic] gives saved or installed names. */
     fun complete(
         words: List<String>,
         dynamic: (Operand) -> List<String> = { emptyList() },

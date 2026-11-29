@@ -30,19 +30,13 @@ constructor(
         _apps.value = withContext(Dispatchers.IO) { device.get().apps() }
     }
 
-    /**
-     * Whether [name] (typed as a command) names an app: its package or id, or with the words
-     * after it ([query]) the app's whole name.
-     */
+    /** Whether [name], or with [query] the whole typed name, names an app. */
     fun names(name: String, query: String): Boolean =
         apps.value.any {
             it.packageName == name || it.id == name || AppNames.key(it.label) == AppNames.key(query)
         }
 
-    /**
-     * The app [query] names: its id, package or whole name, ignoring case and spaces, as in
-     * T-UI. Of apps sharing a name, the one in the user's own profile opens.
-     */
+    /** The app [query] names, ignoring case and spaces; the user's own profile first. */
     fun find(query: String): DeviceAccess.App {
         val key = AppNames.key(query)
         return requireNotNull(

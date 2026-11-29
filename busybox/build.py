@@ -27,8 +27,7 @@ def sha256(path):
 
 
 def tree_sha256(path):
-    # Gitiles regenerates tar timestamps on every request. Hash the complete tree,
-    # including paths, modes and link targets, but not container metadata.
+    # Gitiles regenerates tar timestamps: hash the tree, not the archive.
     entries = []
     with tarfile.open(path) as tar:
         for entry in tar.getmembers():
@@ -81,8 +80,7 @@ def extract(archive, destination, strip_root):
                 entry.name = name
                 stripped.append(entry)
             members = stripped
-        # The upstream trees contain relative symlinks. The data filter permits these
-        # but rejects links or paths escaping the destination, and special devices.
+        # The data filter allows the relative symlinks but no path escaping the destination.
         tar.extractall(destination, members=members, filter='data')
 
 
@@ -91,8 +89,7 @@ def configure(source):
     busybox = source / 'busybox'
     options = busybox / 'include/bbconfigopts.h'
     header = options.read_text()
-    # The Android port ships its actual config in this generated header; its old
-    # configs/*defconfig files describe different builds and cannot reproduce it.
+    # The Android port's real config is this generated header.
     config = ''.join(ast.literal_eval(line) for line in header.splitlines() if line.startswith('"'))
     autoconf = busybox / 'include/autoconf.h'
     macros = autoconf.read_text()
@@ -168,8 +165,7 @@ def prepare(output, ndk):
 
 
 def bundle_source(source, output):
-    # Generated beside the APK, never committed. Include licenses and the build recipe
-    # so the exact patched source can be built without downloading upstream again.
+    # Licenses and the build recipe, to rebuild the patched source offline.
     archive = output / 'source.tar.gz'
     temporary = output / 'source.tar.gz.part'
     with tarfile.open(temporary, 'w:gz', dereference=False) as tar:

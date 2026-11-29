@@ -11,15 +11,9 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
-/**
- * Notifications as they arrive. One instance for the app: the listener posts here and the
- * launcher prints them in the terminal.
- */
+/** Notifications as they arrive, from the listener to the terminal. */
 class NotificationHub {
-    /**
-     * A notification as it arrived, with what a tap on it opens: its [intent], or else its app
-     * for [user]. [update]: an earlier version of it (same [key], not removed since) came before.
-     */
+    /** A notification as it arrived, with what a tap on it opens. */
     data class Posted(
         val key: String,
         val content: NotificationContent,
@@ -53,8 +47,7 @@ class NotificationAccess : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
         if (sbn == null || sbn.packageName == packageName) return
         val notification = sbn.notification ?: return
-        // Progress, media and service notifications update constantly; a group summary repeats
-        // the notifications it groups.
+        // Skips notifications that update constantly and group summaries.
         val skipped =
             Notification.FLAG_ONGOING_EVENT or
                 Notification.FLAG_FOREGROUND_SERVICE or

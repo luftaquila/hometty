@@ -113,9 +113,7 @@ fun HomettyApp(model: HomeViewModel, features: FeatureModels) {
                 Box(Modifier.weight(1f)) {
                     val starting = !ready && route == Route.Home
                     val homeShown = route == Route.Home && !starting
-                    // The terminal stays in place under the other screens. Coming back then
-                    // needs no new view, so the keyboard opens at once: keys tapped while it is
-                    // still on its way land on the terminal and are lost.
+                    // Kept under other screens so the keyboard opens at once on return.
                     if (ready) HomeScreen(model, features.fonts, settings, shown = homeShown)
                     if (!homeShown)
                         Box(
@@ -129,8 +127,7 @@ fun HomettyApp(model: HomeViewModel, features: FeatureModels) {
                                     awaitPointerEventScope { while (true) awaitPointerEvent() }
                                 }
                         ) {
-                            // Each screen keeps its saved state (scroll position, search) while
-                            // back can return to it, so going back lands where you left.
+                            // Each screen keeps its saved state while back can return to it.
                             screens.SaveableStateProvider(route.path) {
                                 if (starting)
                                     Column(Modifier.padding(24.dp)) {
@@ -259,8 +256,7 @@ private fun HomeScreen(
         WindowInsets.systemBars
             .union(WindowInsets.imeAnimationTarget)
             .union(WindowInsets.displayCutout)
-    // Where the keyboard is going, so the key toolbar appears and leaves with the animation's
-    // start instead of its end.
+    // Where the keyboard is going, so the key toolbar moves with the animation's start.
     @OptIn(ExperimentalLayoutApi::class)
     val keyboardVisible =
         WindowInsets.imeAnimationTarget.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
@@ -282,7 +278,7 @@ private fun HomeScreen(
             factory = { context ->
                 TerminalView(context).also { v ->
                     v.session = terminal
-                    // Like T-UI: tap an entered command to run it again.
+                    // Tap an entered command to run it again.
                     v.onCommandTap = { command -> model.submit(command) }
                     v.onCopy = { text -> model.device.copy(text) }
                     v.onSelectionChanged = { selecting = it }
@@ -360,8 +356,7 @@ private fun HomeScreen(
                 }
             },
             update = { v ->
-                // Hidden, the view gives up focus and the keyboard; shown again, it takes them
-                // back in the same frame.
+                // Hidden, the view gives up focus and the keyboard; shown, it takes them back.
                 val visibility = if (shown) View.VISIBLE else View.INVISIBLE
                 if (v.visibility != visibility) {
                     v.visibility = visibility
@@ -379,7 +374,7 @@ private fun HomeScreen(
                     else colorArgb(settings[Settings.background])
                 v.terminalTypeface = terminalFont
                 v.fontSize = settings[Settings.fontSize].toFloat()
-                // Like T-UI: tap a notification to open it, as in the shade.
+                // Tap a notification to open it, as in the shade.
                 v.onNoticeTap =
                     if (settings[Settings.notificationTapOpen]) model::openNotification else null
                 v.controlLatch = control
@@ -390,10 +385,7 @@ private fun HomeScreen(
                 }
                 if (revision >= 0) v.refresh()
             },
-            // Sized for where the keyboard ends up, so showing or hiding it changes the grid once
-            // instead of every animation frame; the box cuts off what the keyboard still covers.
-            // The margin keeps text off the screen edges; the screen background fills it, so the
-            // terminal color still reaches the edges.
+            // Sized for where the keyboard ends up, so the grid changes once per show or hide.
             modifier =
                 Modifier.weight(1f)
                     .fillMaxWidth()

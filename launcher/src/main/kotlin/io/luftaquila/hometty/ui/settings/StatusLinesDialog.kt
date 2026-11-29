@@ -52,7 +52,7 @@ fun StatusLinesDialog(
     }.exceptionOrNull()?.let(context::message)
     var lastValid by remember { mutableStateOf(StatusAppearance.decode(settings[Settings.statusAppearance])) }
     LaunchedEffect(encoded, validation) { if (validation == null) lastValid = appearance }
-    // Let typing settle before querying services; clock/device updates still continue while idle.
+    // Let typing settle before querying services.
     val previewFlow = remember(model) {
         snapshotFlow { format }.debounce(150).flatMapLatest(model::statusPreview)
     }

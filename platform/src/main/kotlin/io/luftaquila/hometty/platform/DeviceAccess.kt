@@ -29,10 +29,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/**
- * What components Android creates itself (the notification listener, background workers) take
- * from the application, since they cannot receive constructor arguments.
- */
+/** Dependencies for components Android creates itself, from the application. */
 interface PlatformDependencies {
     val storage: Storage
     val notifications: NotificationHub
@@ -51,11 +48,7 @@ class DeviceAccess(private val context: Context) {
     private val requests = Channel<PlatformRequest>(Channel.BUFFERED)
     val events = requests.receiveAsFlow()
 
-    /**
-     * Whether the launcher's window is started (set by MainActivity). Only then are screens opened:
-     * a request made in the background (a delayed call, a job) would otherwise wait and open, or
-     * dial, when the launcher next comes back.
-     */
+    /** Whether the launcher's window is started; screens open only then. */
     @Volatile var shown = false
 
     fun request(request: PlatformRequest) {
@@ -113,8 +106,7 @@ class DeviceAccess(private val context: Context) {
                     }
                     .getOrDefault(emptyList())
             }
-        // Query the current user's launcher intents independently of LauncherApps.
-        // Keep work-profile identities and remove duplicate current-user activities.
+        // The current user's launcher activities, apart from LauncherApps.
         val user = Process.myUserHandle()
         val ownApps =
             context.packageManager
@@ -147,14 +139,10 @@ class DeviceAccess(private val context: Context) {
             .startMainActivity(app.component, app.user, null, null)
     }
 
-    /**
-     * Opens what a notification of [app] opens when tapped in the shade: its [intent], or its app
-     * for [user] when it has none or the app has since cancelled it.
-     */
+    /** Opens what a notification opens when tapped: its [intent], else its app. */
     fun openNotification(intent: PendingIntent?, packageName: String, user: UserHandle, app: String) {
         if (intent != null) {
-            // The launcher is in front when its line is tapped, but the app that made the intent
-            // usually is not: Android starts the activity only with the launcher's leave.
+            // The intent's app is usually in the background: start it with the launcher's leave.
             val options = ActivityOptions.makeBasic()
             if (Build.VERSION.SDK_INT >= 36)
                 options.setPendingIntentBackgroundActivityStartMode(
@@ -263,10 +251,7 @@ class DeviceAccess(private val context: Context) {
         return "calling $number"
     }
 
-    /**
-     * The number of the one contact named [name]: an exact name match (case and spaces ignored)
-     * first, otherwise names containing it. Prefers the default number, then a mobile number.
-     */
+    /** The number of the one contact named [name]; the default number, then a mobile one. */
     private fun contactNumber(name: String): String {
         data class Phone(val id: Long, val name: String, val number: String, val rank: Int)
         fun key(text: String) = text.filterNot(Char::isWhitespace).lowercase()
@@ -475,12 +460,7 @@ class DeviceAccess(private val context: Context) {
             "latitude: ${it.latitude}\nlongitude: ${it.longitude}\naccuracy: ±${it.accuracy.toInt()} m"
         }
 
-    /**
-     * Where the device is, from the first update of a new request, waiting up to 5 seconds; with
-     * none by then, the latest fix any provider has. With approximate location Android answers the
-     * request with its latest fix and makes a new one at most every 10 minutes. [ask] false only
-     * checks the permission, for work the user did not start, so no permission dialog appears.
-     */
+    /** Where the device is: a fix within 5 s, else the latest; [ask] false never prompts. */
     suspend fun coordinates(ask: Boolean = true): android.location.Location {
         val allowed =
             if (ask) permission(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -545,11 +525,7 @@ class DeviceAccess(private val context: Context) {
             }
             .maxByOrNull { it.elapsedRealtimeNanos }
 
-    /**
-     * The city and district at [location], in the language Android's geocoder gives;
-     * null when it cannot tell within 5 seconds. Its nearest addresses do not all have every part,
-     * so each part comes from the first that has it.
-     */
+    /** The city and district at [location]; null when unknown within 5 seconds. */
     suspend fun place(location: android.location.Location): Place? {
         if (!android.location.Geocoder.isPresent()) return null
         val geocoder = android.location.Geocoder(context)
@@ -573,8 +549,7 @@ class DeviceAccess(private val context: Context) {
                         )
                     }
                 else
-                    // A blocking call cannot be cancelled: run it apart and stop waiting at the
-                    // timeout instead (withContext would wait for it).
+                    // Blocking call: run apart, withContext would wait past the timeout.
                     kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
                         .async {
                             try {
@@ -590,7 +565,7 @@ class DeviceAccess(private val context: Context) {
         fun first(part: (android.location.Address) -> String?) =
             addresses.firstNotNullOfOrNull { part(it)?.takeIf(String::isNotBlank) }.orEmpty()
         return Place(
-            // A metropolitan city such as Daejeon or Seoul has no locality; it is the province-level area.
+            // A metropolitan city has no locality: use the province-level area.
             city = first { it.locality }.ifEmpty { first { it.adminArea } },
             district = first { it.subLocality },
         )

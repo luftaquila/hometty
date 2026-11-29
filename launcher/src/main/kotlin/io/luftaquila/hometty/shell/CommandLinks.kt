@@ -14,10 +14,7 @@ import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/**
- * Launcher commands, aliases and app names as links to the CLI, so the real shell finds them on
- * its PATH. Commands and aliases come before BusyBox; app names come last.
- */
+/** Launcher commands, aliases and app names as links to the CLI on the shell's PATH. */
 @Singleton
 class CommandLinks
 @Inject
@@ -54,7 +51,7 @@ constructor(
                         .filter { it.name !in Commands.shellFunctions }
                         .map { it.name } + "hometty" + entries.list("alias").map { it.name }
                 )
-            // As in T-UI, a hidden app no longer opens by its name; apps launch still does.
+            // A hidden app does not open by its name; apps launch still opens it.
             val hidden = entries.list("app").filter { it.fields["hidden"] == "true" }.map { it.name }.toSet()
             val apps = catalog.apps.value.filter { it.id !in hidden }
             val appNames =

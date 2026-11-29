@@ -21,10 +21,7 @@ import androidx.compose.ui.unit.dp
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.resources.R as TextR
 
-/**
- * What a format setting or field can use, each with what it becomes. They show in the editor,
- * not in the description under the setting's name.
- */
+/** What a format setting or field can use, each with what it becomes. */
 object Placeholders {
     private val notification =
         listOf(
@@ -102,11 +99,7 @@ object Placeholders {
         }
 }
 
-/**
- * The state of a text field showing [text] that keeps its cursor, so a placeholder goes in where
- * the cursor is. [text] changed elsewhere (a default restored, a swatch picked) resets it, with
- * the cursor at the end.
- */
+/** A text field state that keeps its cursor; outside changes of [text] reset it. */
 @Composable
 fun rememberCursorText(key: Any?, text: String): MutableState<TextFieldValue> {
     val state =

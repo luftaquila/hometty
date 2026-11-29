@@ -39,10 +39,7 @@ import io.luftaquila.hometty.ui.rememberCursorText
 /** A titled block of settings; [id] also selects the links shown around its rows. */
 data class SettingsGroup(val id: String, val title: Int, val keys: List<String> = emptyList())
 
-/**
- * A settings page. Pages group settings by what a person wants to change, independently of the
- * storage key prefixes, which stay fixed so saved values are kept.
- */
+/** A settings page; pages group settings independently of their key prefixes. */
 data class SettingsSection(
     val id: String,
     val title: Int,
@@ -116,8 +113,7 @@ val settingsSections =
                 ),
             ),
         ),
-        // What apps print in the terminal (launches, changes, notifications) and how each app is
-        // handled, on one page.
+        // App messages, notifications and app management on one page.
         SettingsSection(
             "apps",
             TextR.string.section_apps,
@@ -1015,7 +1011,7 @@ fun ColorSwatches(value: String, select: (String) -> Unit) {
     }
 }
 
-/** One option of a single-choice list in a dialog: its radio button and label, the whole row tappable. */
+/** One radio option of a dialog list; the whole row is tappable. */
 @Composable
 private fun RadioChoice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(

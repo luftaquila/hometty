@@ -9,10 +9,7 @@ object Shell {
     /** A reference to the positional parameters: $1, ${1}, $@, $*, $#. */
     private val positional = Regex("""\$\{?[0-9@*#]""")
 
-    /**
-     * Whether [body] refers to the positional parameters where the shell expands them: not in
-     * single quotes (awk '{print $1}') and not escaped (\$1).
-     */
+    /** Whether [body] expands the positional parameters (not quoted, not escaped). */
     private fun usesArguments(body: String): Boolean {
         val expanded = StringBuilder()
         var quoted = false
@@ -39,14 +36,7 @@ object Shell {
         return positional.containsMatchIn(expanded)
     }
 
-    /**
-     * Shell code that runs the saved alias [body] in the home shell with the alias's own arguments
-     * as $1, ${1}... Argument values stay literal: one value is one argument and is not expanded
-     * as a path pattern. A body without parameter references gets the arguments at its end. A
-     * body that calls the alias's own name (alias ls='ls -a') means the command the alias hides,
-     * as shell aliases do: it is looked up past the launcher's names ($HOMETTY_COMMANDS). Any other
-     * alias already running further up the same chain stops with status 1.
-     */
+    /** Shell code that runs alias [body] with the alias's own arguments. */
     fun alias(name: String, body: String): String {
         val quoted = quote(name)
         val arguments = if (usesArguments(body)) "" else " \"\$@\""
@@ -65,10 +55,7 @@ object Shell {
     }
 }
 
-/**
- * A launcher command's contract: name, help summary, accepted forms and its `help` section
- * ([group], a resource key).
- */
+/** A launcher command: name, help summary, forms and `help` section. */
 data class CommandSpec(
     val name: String,
     val summary: String,
@@ -84,11 +71,7 @@ data class CommandSpec(
 
 /** Every launcher command. Implementations refer to these definitions, never to bare names. */
 object Commands {
-    /**
-     * One word, one meaning: no command here reuses a shell builtin or BusyBox applet name for
-     * something else. These words reach the shell as functions that call the command (the shell
-     * setup defines them), so they get no command file of their own.
-     */
+    /** Names the shell setup defines as functions, so they get no command file. */
     val shellFunctions = setOf("alias", "unalias", "help", "su")
 
     /** BusyBox ash builtins; persistent aliases cannot take these names. */
@@ -120,7 +103,7 @@ object Commands {
     private fun simple(name: String, summary: String, group: String) =
         command(name, summary, group, form())
 
-    /** Opens Android's settings for a radio: apps can no longer switch them themselves. */
+    /** Opens Android's settings for a radio, which apps cannot switch. */
     private fun panel(name: String, summary: String) = simple(name, summary, DEVICE)
 
     // Apps
@@ -225,7 +208,7 @@ object Commands {
             "label_weather",
             TOOLS,
             form(options = arrayOf(Cli.gui)),
-            // Saved apart from settings and backups, as from the settings; T-UI set weather_key with config.
+            // Saved apart from the settings and backups.
             form("key", "KEY", 1, 1, Cli.quiet),
         )
     val rss =

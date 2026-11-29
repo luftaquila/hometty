@@ -37,8 +37,7 @@ object SettingsSerializer : Serializer<SettingsSnapshot> {
                 .decodeFromString<SettingsSnapshot>(input.readBytes().decodeToString())
                 .also { require(it.version == 1) }
                 .let { snapshot ->
-                    // A value that does not validate (edited by hand, out of range) falls back to
-                    // its default instead of failing every setting.
+                    // An invalid value falls back to its default instead of failing every setting.
                     snapshot.copy(
                         values =
                             snapshot.values.filter { (key, value) ->
@@ -306,8 +305,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
 
     /** Durable rollback journal spans DataStore and Room; recovered before the UI is exposed. */
     suspend fun restore(preview: ImportPreview) =
-        // Once started, a restore and its rollback finish even if the screen that asked goes away:
-        // a cancelled coroutine could not roll back, leaving half the backup and a stale journal.
+        // NonCancellable: a cancelled restore could not roll back.
         withContext(NonCancellable) { mutex.withLock {
             val journal = File(dir, "restore-journal.json")
             val previous = Backup(settings = snapshot(), entries = all())
@@ -360,10 +358,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
             }
         }
 
-    /**
-     * Puts back the records and settings of [previous] and the font saved in restore-font.bak,
-     * then ends the restore journal. Caller holds [mutex].
-     */
+    /** Puts back [previous] and the saved font and ends the journal; caller holds [mutex]. */
     private suspend fun rollBack(previous: Backup, fontExisted: Boolean) {
         database.withTransaction {
             dao.clearAll()

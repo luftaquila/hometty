@@ -226,7 +226,7 @@ class EngineTest {
         Commands.all.filter { it.name in Commands.shellBuiltins }.forEach {
             assertTrue(it.name, it.name in Commands.shellFunctions)
         }
-        // Renamed to avoid BusyBox applets and Android commands with another meaning.
+        // No command shares a name with a BusyBox applet or Android command.
         listOf("groups", "time", "log", "clear", "exit", "busybox", "history").forEach {
             assertFalse(it, it in Commands.byName)
         }

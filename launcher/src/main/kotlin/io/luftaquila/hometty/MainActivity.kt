@@ -92,8 +92,7 @@ class MainActivity : ComponentActivity() {
                             window.setBackgroundDrawableResource(android.R.color.transparent)
                         } else {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
-                            // The terminal's own background, so no other color shows at launch or
-                            // while the keyboard moves.
+                            // The terminal's background, so no other color shows at launch.
                             window.setBackgroundDrawable(
                                 android.graphics.drawable.ColorDrawable(
                                     io.luftaquila.hometty.core.colorArgb(settings[Settings.background])
@@ -115,9 +114,7 @@ class MainActivity : ComponentActivity() {
         controller.isAppearanceLightStatusBars = false
         controller.isAppearanceLightNavigationBars = false
         if (fullscreen) {
-            // Like T-UI's FLAG_FULLSCREEN, only the status bar goes: with the
-            // navigation bar hidden as well, the first back or home gesture would only bring the
-            // bars back. A swipe down shows the status bar for a moment; by default it would stay.
+            // Hides only the status bar; a hidden navigation bar would eat the first gesture.
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.statusBars())
@@ -125,20 +122,14 @@ class MainActivity : ComponentActivity() {
         } else controller.show(WindowInsetsCompat.Type.systemBars())
     }
 
-    /**
-     * The window this one replaces until it is closed. Opened from the app list or the Play Store
-     * before becoming the home app, the launcher keeps that window in its own task when Android
-     * opens the home one: one window at a time. A window recreated for a configuration change
-     * replaces one that is already destroyed.
-     */
+    /** The older launcher window this one closes once it has focus. */
     private var replacing: MainActivity? = null
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         // The notification shade, dialogs and other apps can leave the bars shown.
         if (hasFocus) applySystemBars()
-        // Closed once this window has focus: closed while this one is being created, the other
-        // takes the keyboard's connection with it and typing reaches neither.
+        // Closed after focus: closed during onCreate, typing reaches neither window.
         if (hasFocus)
             replacing?.let { old ->
                 replacing = null

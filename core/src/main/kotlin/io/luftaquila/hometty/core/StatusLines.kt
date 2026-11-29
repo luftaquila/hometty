@@ -11,10 +11,7 @@ data class StatusRow(val sourceLine: Int, val left: String, val right: String? =
     val plainText: String get() = if (right == null) left else "$left $right"
 }
 
-/**
- * The lines shown fixed above the terminal (like T-UI's status lines): the
- * [Settings.statusLines] format, one line per line, with its placeholders filled in.
- */
+/** The lines fixed above the terminal, with their placeholders filled in. */
 object StatusLines {
     private val templates = linkedMapOf<String, Result<StatusTemplate>>()
     @Synchronized
@@ -84,10 +81,7 @@ object StatusLines {
         timePattern.findAll(format).any { match -> match.groupValues[1].any { it == 's' || it == 'S' } } ||
             compile(format).getOrNull()?.references?.contains("second") == true
 
-    /**
-     * [format] with date/time, device values and {charging:on|off} filled in. The plain
-     * {charging} keeps its localized text. Unknown tokens and invalid time patterns stay as typed.
-     */
+    /** [format] with time, device values and charging text filled in; unknown tokens stay. */
     fun render(format: String, values: Map<String, String>, now: ZonedDateTime, locale: Locale): List<String> {
         return rows(format, values, now, locale).map { it.plainText }
     }

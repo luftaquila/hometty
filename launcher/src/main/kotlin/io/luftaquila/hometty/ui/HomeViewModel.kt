@@ -24,11 +24,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
-/**
- * The launcher window: which screen is open, the home terminal as the screens drive it, and
- * settings and records as the screens edit them. Work that outlives the window belongs to
- * [LauncherRuntime]; backup and fonts have their own models.
- */
+/** The launcher window: screens, the home terminal, and settings and records. */
 @HiltViewModel
 class HomeViewModel
 @Inject
@@ -94,11 +90,7 @@ constructor(
     /** Whether location was allowed at the last ask. */
     private var weatherLocationAllowed = false
 
-    /**
-     * Asks for the weather again after the set interval, or 5 minutes after a failure; at once
-     * when location has been allowed since the last ask. The home terminal stays under the start
-     * screen, so its first ask comes before the permission is granted there.
-     */
+    /** Asks for the weather again when due, or at once once location is allowed. */
     private fun refreshWeather(snapshot: SettingsSnapshot) {
         val age = android.os.SystemClock.elapsedRealtime() - weatherAt
         if (weatherJob?.isActive == true) return
@@ -145,10 +137,7 @@ constructor(
         )
     }
 
-    /**
-     * The status lines, drawn again every second when they show seconds, else every 10 seconds
-     * and on the minute; only while the screen collects them.
-     */
+    /** The status lines, redrawn every second or every 10 seconds while collected. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val statusLines: StateFlow<List<StatusRow>> =
         settings
@@ -183,11 +172,7 @@ constructor(
 
     fun dismissError() = banner.dismiss()
 
-    /**
-     * Opens the screens that commands ask for until cancelled. Only the started window calls
-     * this: another one, such as a window left from before the launcher became the home app,
-     * would take the request and open the screen out of sight.
-     */
+    /** Opens the screens commands ask for; only the started window calls this. */
     suspend fun followCommandNavigation() {
         for (destination in terminals.bridge.navigation) navigate(destination)
     }
@@ -235,10 +220,7 @@ constructor(
         device.openNotification(target.intent, target.packageName, target.user, target.app)
     }
 
-    /**
-     * Leaves notifications from the app of the one printed with [id] out from now on, through its
-     * rule (made if it has none), and says so.
-     */
+    /** Hides notifications from the app of the one printed with [id], through its rule. */
     fun hideNotifications(id: Long) = launchAction {
         val target = notices.target(id) ?: return@launchAction
         val kind = "notificationRule"

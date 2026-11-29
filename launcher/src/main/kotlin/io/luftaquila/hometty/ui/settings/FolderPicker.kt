@@ -20,11 +20,7 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * Picks the shell home by walking real folders. Only folders the app can enter are listed, so a
- * path the shell cannot use can never be chosen. Android's document picker is not used: it returns
- * a content URI, which a shell cannot cd into.
- */
+/** Picks the shell home among folders the app can enter. */
 @Composable
 fun HomeFolderDialog(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     val context = LocalContext.current
