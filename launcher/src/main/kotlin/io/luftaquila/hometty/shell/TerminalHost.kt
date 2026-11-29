@@ -128,8 +128,8 @@ constructor(
                     "HOMETTY_LOADING=1; [ ! -f \"\$HOMETTY_DATA/.shrc\" ] || . \"\$HOMETTY_DATA/.shrc\"; unset HOMETTY_LOADING\n"
                 )
                 // A PS1 from .shrc keeps the prompt marks the terminal finds the prompt by.
-                val start = "\u001b]133;A\u0007"
-                val end = "\u001b]133;B\u0007"
+                val start = io.luftaquila.hometty.core.ShellMarks.PROMPT
+                val end = io.luftaquila.hometty.core.ShellMarks.INPUT
                 append(
                     "case \"\$PS1\" in *${io.luftaquila.hometty.core.Shell.quote(start)}*) ;; " +
                         "*) PS1=${io.luftaquila.hometty.core.Shell.quote("\\[$start\\]")}\"\$PS1\"${io.luftaquila.hometty.core.Shell.quote("\\[$end\\]")} ;; esac\n"

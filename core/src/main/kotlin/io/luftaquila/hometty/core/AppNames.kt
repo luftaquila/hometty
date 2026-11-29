@@ -12,17 +12,28 @@ object AppNames {
     /** Section order of app lists: Latin letters, Hangul initial consonants, then the rest. */
     val indexOrder = ('A'..'Z').map(Char::toString) + "ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎ".map(Char::toString) + "#"
 
+    private const val INITIALS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+    private val plain = mapOf('ㄲ' to 'ㄱ', 'ㄸ' to 'ㄷ', 'ㅃ' to 'ㅂ', 'ㅆ' to 'ㅅ', 'ㅉ' to 'ㅈ')
+
+    /** The initial consonant of a Hangul syllable or consonant [c], ㄲ folded to ㄱ; else null. */
+    fun initial(c: Char): Char? =
+        when (c) {
+            in '가'..'힣' -> INITIALS[(c.code - 0xAC00) / 588].let { plain[it] ?: it }
+            in INITIALS -> plain[c] ?: c
+            else -> null
+        }
+
+    /** [text] with each Hangul syllable as its initial consonant, ㄲ folded to ㄱ. */
+    fun initials(text: String): String =
+        Normalizer.normalize(text, Normalizer.Form.NFC).map { initial(it) ?: it }.joinToString("")
+
     /** The section of a label: its first letter, or the plain initial consonant of Hangul. */
     fun index(label: String): String {
         val c = label.trim().firstOrNull() ?: return "#"
-        val initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
-        val plain = mapOf('ㄲ' to 'ㄱ', 'ㄸ' to 'ㄷ', 'ㅃ' to 'ㅂ', 'ㅆ' to 'ㅅ', 'ㅉ' to 'ㅈ')
         return when (c) {
             in 'a'..'z',
             in 'A'..'Z' -> c.uppercase()
-            in '가'..'힣' -> initials[(c.code - 0xAC00) / 588].let { plain[it] ?: it }.toString()
-            in initials -> (plain[c] ?: c).toString()
-            else -> "#"
+            else -> initial(c)?.toString() ?: "#"
         }
     }
 
@@ -43,5 +54,21 @@ object AppNames {
             .flatMap { listOf(it, it.lowercase(Locale.ROOT), it.uppercase(Locale.ROOT)) }
             .filter { it.isNotBlank() }
             .toSet()
+    }
+}
+
+/** How well a typed query matches a name: whole, start, part, or Hangul initials. */
+object SearchIndex {
+    fun score(query: String, text: String): Int {
+        val q = Normalizer.normalize(query.trim(), Normalizer.Form.NFC).lowercase()
+        val t = Normalizer.normalize(text, Normalizer.Form.NFC).lowercase()
+        return when {
+            q.isEmpty() -> 1
+            t == q -> 100
+            t.startsWith(q) -> 80
+            t.contains(q) -> 60
+            AppNames.initials(t).contains(AppNames.initials(q)) -> 40
+            else -> 0
+        }
     }
 }

@@ -190,14 +190,22 @@ class DeviceAccess(private val context: Context) {
     fun contacts(query: String): String {
         if (!permission(Manifest.permission.READ_CONTACTS))
             error(context.getString(TextR.string.message_no_contacts_permission))
-        val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
-        return context.contentResolver
+        return ContactMatch.listed(phones(), query).take(200).joinToString("\n") {
+            Cli.record(it.name, "phone" to it.number, "id" to it.contactId.toString())
+        }
+    }
+
+    /** Every phone number in the contacts, ranked: default 0, mobile 1, other 2. */
+    private fun phones(): List<Phone> =
+        context.contentResolver
             .query(
-                uri,
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                 arrayOf(
                     ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
                     ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
                     ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
+                    ContactsContract.CommonDataKinds.Phone.TYPE,
                 ),
                 null,
                 null,
@@ -205,18 +213,20 @@ class DeviceAccess(private val context: Context) {
             )
             ?.use { cursor ->
                 buildList {
-                        while (cursor.moveToNext()) {
-                            val name = cursor.getString(1).orEmpty()
-                            val phone = cursor.getString(2).orEmpty()
-                            if (name.contains(query, true) || phone.contains(query))
-                                add(Cli.record(name, "phone" to phone, "id" to cursor.getLong(0).toString()))
-                            if (size >= 200) break
-                        }
+                    while (cursor.moveToNext()) {
+                        val number = cursor.getString(2).orEmpty()
+                        if (number.isBlank()) continue
+                        val rank =
+                            when {
+                                cursor.getInt(3) != 0 -> 0
+                                cursor.getInt(4) == ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE -> 1
+                                else -> 2
+                            }
+                        add(Phone(cursor.getLong(0), cursor.getString(1).orEmpty(), number, rank))
                     }
-                    .joinToString("\n")
+                }
             }
             .orEmpty()
-    }
 
     fun contactEditor(id: String?) {
         launch(
@@ -253,46 +263,7 @@ class DeviceAccess(private val context: Context) {
 
     /** The number of the one contact named [name]; the default number, then a mobile one. */
     private fun contactNumber(name: String): String {
-        data class Phone(val id: Long, val name: String, val number: String, val rank: Int)
-        fun key(text: String) = text.filterNot(Char::isWhitespace).lowercase()
-        val phones =
-            context.contentResolver
-                .query(
-                    ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                    arrayOf(
-                        ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
-                        ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
-                        ContactsContract.CommonDataKinds.Phone.NUMBER,
-                        ContactsContract.CommonDataKinds.Phone.IS_SUPER_PRIMARY,
-                        ContactsContract.CommonDataKinds.Phone.TYPE,
-                    ),
-                    null,
-                    null,
-                    null,
-                )
-                ?.use { cursor ->
-                    buildList {
-                        while (cursor.moveToNext()) {
-                            val number = cursor.getString(2).orEmpty()
-                            if (number.isBlank()) continue
-                            val rank =
-                                when {
-                                    cursor.getInt(3) != 0 -> 0
-                                    cursor.getInt(4) ==
-                                        ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE -> 1
-                                    else -> 2
-                                }
-                            add(Phone(cursor.getLong(0), cursor.getString(1).orEmpty(), number, rank))
-                        }
-                    }
-                }
-                .orEmpty()
-        val wanted = key(name)
-        val matches =
-            phones.filter { key(it.name) == wanted }.ifEmpty {
-                phones.filter { key(it.name).contains(wanted) }
-            }
-        val contacts = matches.groupBy { it.id }
+        val contacts = ContactMatch.named(phones(), name)
         require(contacts.isNotEmpty()) {
             context.getString(TextR.string.message_contact_not_found, name)
         }

@@ -6,6 +6,7 @@ import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
 import io.luftaquila.hometty.R
 import io.luftaquila.hometty.core.Fonts
+import io.luftaquila.hometty.resources.R as TextR
 import java.io.File
 
 /** Terminal typefaces: the chosen font, then Jetendard, then the system fonts. */
@@ -14,20 +15,32 @@ object TerminalFonts {
 
     private val cache = HashMap<String, Typeface>()
 
-    fun resource(id: String): Int? =
-        when (id) {
-            "jetendard" -> R.font.jetendard
-            "d2coding" -> R.font.d2coding
-            "jetbrains_mono" -> R.font.jetbrains_mono
-            "fira_code" -> R.font.fira_code
-            "cascadia_code" -> R.font.cascadia_code
-            "source_code_pro" -> R.font.source_code_pro
-            "ibm_plex_mono" -> R.font.ibm_plex_mono
-            "hack" -> R.font.hack
-            "iosevka" -> R.font.iosevka_term
-            "0xproto" -> R.font.zero_x_proto
-            else -> null
-        }
+    /** A bundled font's resource, and its description as a string resource or its maker. */
+    private class Bundled(val resource: Int, val description: Int = 0, val maker: String = "")
+
+    /** Every font in [Fonts.bundled], by id. */
+    private val bundled =
+        mapOf(
+            "jetendard" to Bundled(R.font.jetendard, TextR.string.font_desc_jetendard),
+            "d2coding" to Bundled(R.font.d2coding, TextR.string.font_desc_d2coding),
+            "jetbrains_mono" to Bundled(R.font.jetbrains_mono, maker = "JetBrains"),
+            "fira_code" to Bundled(R.font.fira_code, TextR.string.font_desc_fira),
+            "cascadia_code" to Bundled(R.font.cascadia_code, maker = "Microsoft"),
+            "source_code_pro" to Bundled(R.font.source_code_pro, maker = "Adobe"),
+            "ibm_plex_mono" to Bundled(R.font.ibm_plex_mono, maker = "IBM"),
+            "hack" to Bundled(R.font.hack, maker = "Source Foundry"),
+            "iosevka" to Bundled(R.font.iosevka_term, TextR.string.font_desc_iosevka),
+            "0xproto" to Bundled(R.font.zero_x_proto, TextR.string.font_desc_0xproto),
+        )
+
+    fun resource(id: String): Int? = bundled[id]?.resource
+
+    /** What the font list says about font [id]. */
+    fun description(context: Context, id: String): String =
+        bundled[id]?.let { if (it.description != 0) context.getString(it.description) else it.maker }
+            ?: context.getString(
+                if (id == Fonts.SYSTEM) TextR.string.font_desc_system else TextR.string.font_desc_custom
+            )
 
     fun customFile(context: Context) = File(context.filesDir, CUSTOM_FILE)
 

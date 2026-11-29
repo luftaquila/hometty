@@ -3,6 +3,7 @@ package io.luftaquila.hometty.terminal
 import android.content.Context
 import android.system.OsConstants
 import io.luftaquila.hometty.core.Shell
+import io.luftaquila.hometty.core.ShellMarks
 import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -104,7 +105,7 @@ class TerminalSession(
     private val writer: Job
     /** Input before the first prompt, replayed once it is drawn; null: input goes straight on. */
     @Volatile private var early: MutableList<() -> Unit>? =
-        if (shellSetup.contains("\u001b]133;A")) mutableListOf() else null
+        if (shellSetup.contains(ShellMarks.PROMPT)) mutableListOf() else null
     private var fallbackStarted = false
 
     init {
@@ -188,7 +189,7 @@ class TerminalSession(
                         }
                         promptScan =
                             (promptScan + bytes.toString(Charsets.ISO_8859_1)).takeLast(32768)
-                        val prompted = promptScan.contains("\u001b]133;A\u0007")
+                        val prompted = promptScan.contains(ShellMarks.PROMPT)
                         if (prompted) promptScan = ""
                         synchronized(monitor) {
                             if (pointer != 0L) {
@@ -581,11 +582,11 @@ class TerminalSession(
     }
 }
 
-private val INPUT_MARK = "\u001b]133;B\u0007".toByteArray()
+private val INPUT_MARK = ShellMarks.INPUT.toByteArray()
 
-private val PROMPT_MARK = "\u001b]133;A\u0007".toByteArray()
+private val PROMPT_MARK = ShellMarks.PROMPT.toByteArray()
 
-private val COMMAND_MARK = "\u001b]133;C\u0007".toByteArray()
+private val COMMAND_MARK = ShellMarks.COMMAND.toByteArray()
 
 private val SGR = Regex("\u001b\\[[0-9;]*m")
 

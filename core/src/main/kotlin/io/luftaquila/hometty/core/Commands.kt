@@ -69,6 +69,21 @@ data class CommandSpec(
         get() = Cli.help(name)
 }
 
+/** The search engines `search` and `apps.searchEngine` accept, with their query URLs. */
+object SearchEngines {
+    private val urls =
+        linkedMapOf(
+            "duckduckgo" to "https://duckduckgo.com/?q=",
+            "google" to "https://www.google.com/search?q=",
+            "youtube" to "https://www.youtube.com/results?search_query=",
+        )
+
+    val names = urls.keys.toList()
+
+    /** The results page of [engine] for an already URL-encoded query. */
+    fun url(engine: String, encodedQuery: String): String = urls.getValue(engine) + encodedQuery
+}
+
 /** Every launcher command. Implementations refer to these definitions, never to bare names. */
 object Commands {
     /** Names the shell setup defines as functions, so they get no command file. */
@@ -265,24 +280,4 @@ object Commands {
 
     /** `help` sections: every command, grouped. */
     val sections: Map<String, List<CommandSpec>> = all.groupBy { it.group }
-}
-
-object SearchIndex {
-    private val initials = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
-
-    fun initials(text: String) =
-        text.map { if (it in '가'..'힣') initials[(it.code - 0xAC00) / 588] else it }.joinToString("")
-
-    fun score(query: String, text: String): Int {
-        val q = query.trim().lowercase()
-        val t = text.lowercase()
-        return when {
-            q.isEmpty() -> 1
-            t == q -> 100
-            t.startsWith(q) -> 80
-            t.contains(q) -> 60
-            initials(t).contains(q) -> 40
-            else -> 0
-        }
-    }
 }

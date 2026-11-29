@@ -66,7 +66,7 @@ object Cli {
             'e',
             "ENGINE",
             "label_search_provider_google_duckduckgo_youtube",
-            listOf("google", "duckduckgo", "youtube"),
+            SearchEngines.names,
         )
     val limit = CliOption("limit", 'n', "COUNT", "label_maximum_output_records")
 

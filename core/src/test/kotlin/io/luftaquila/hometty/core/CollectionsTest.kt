@@ -43,4 +43,13 @@ class CollectionsTest {
         assertEquals("Chat", NotificationLines.ruleFor(rules, "com.chat")?.name)
         assertNull(NotificationLines.ruleFor(rules, "com.mail"))
     }
+
+    @Test
+    fun searchAndSectionsShareTheHangulInitials() {
+        assertEquals("ㄱ", AppNames.index("까치"))
+        assertTrue(SearchIndex.score("ㄱㅊ", "까치") > 0)
+        assertTrue(SearchIndex.score("ㄲㅊ", "까치") > 0)
+        // A decomposed (NFD) label matches as its composed form.
+        assertTrue(SearchIndex.score("ㅋㅋㅇ", java.text.Normalizer.normalize("카카오", java.text.Normalizer.Form.NFD)) > 0)
+    }
 }

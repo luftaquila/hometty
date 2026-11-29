@@ -133,7 +133,7 @@ private fun FontItem(id: String, selected: Boolean, onClick: () -> Unit) {
                     else Color.Unspecified,
             )
             Text(
-                fontDescription(id),
+                TerminalFonts.description(LocalContext.current, id),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -144,24 +144,5 @@ private fun FontItem(id: String, selected: Boolean, onClick: () -> Unit) {
                 Modifier.size(20.dp),
                 MaterialTheme.colorScheme.primary,
             )
-    }
-}
-
-@Composable
-private fun fontDescription(id: String): String {
-    val context = LocalContext.current
-    return when (id) {
-        "jetendard" -> context.getString(TextR.string.font_desc_jetendard)
-        "d2coding" -> context.getString(TextR.string.font_desc_d2coding)
-        "jetbrains_mono" -> "JetBrains"
-        "fira_code" -> context.getString(TextR.string.font_desc_fira)
-        "cascadia_code" -> "Microsoft"
-        "source_code_pro" -> "Adobe"
-        "ibm_plex_mono" -> "IBM"
-        "hack" -> "Source Foundry"
-        "iosevka" -> context.getString(TextR.string.font_desc_iosevka)
-        "0xproto" -> context.getString(TextR.string.font_desc_0xproto)
-        Fonts.SYSTEM -> context.getString(TextR.string.font_desc_system)
-        else -> context.getString(TextR.string.font_desc_custom)
     }
 }

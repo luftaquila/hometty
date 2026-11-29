@@ -11,6 +11,7 @@ import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.EntryStore
 import io.luftaquila.hometty.core.Settings
+import io.luftaquila.hometty.core.SearchEngines
 import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.core.Kinds
@@ -45,13 +46,7 @@ constructor(
                 val encoded = Uri.encode(query)
                 device
                     .get()
-                    .open(
-                        when (value(Cli.engine) ?: settings[Settings.searchEngine]) {
-                            "google" -> "https://www.google.com/search?q=$encoded"
-                            "youtube" -> "https://www.youtube.com/results?search_query=$encoded"
-                            else -> "https://duckduckgo.com/?q=$encoded"
-                        }
-                    )
+                    .open(SearchEngines.url(value(Cli.engine) ?: settings[Settings.searchEngine], encoded))
             },
             command(Commands.open) {
                 if (operands.isEmpty()) device.get().request(PlatformRequest.OpenDocument)

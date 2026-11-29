@@ -193,12 +193,7 @@ object Settings {
     val appSort =
         choice("apps.sort", "label_set_app_sort", "name", listOf("name", "launches"))
     val searchEngine =
-        choice(
-            "apps.searchEngine",
-            "label_set_search_engine",
-            "google",
-            listOf("duckduckgo", "google", "youtube"),
-        )
+        choice("apps.searchEngine", "label_set_search_engine", "google", SearchEngines.names)
     /** Lines fixed above the terminal, with placeholders (see [StatusLines]); empty: none. */
     val statusLines = text("terminal.statusLines", "label_set_status_lines", StatusDefaults.lines)
     val statusAppearance = text("terminal.statusAppearance", "label_set_status_appearance", StatusDefaults.appearance.encode())
