@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.resources
 
 import android.content.Context
+import io.luftaquila.hometty.core.UserMessage
 
 /** Metadata keys mapped to resources by static reference, safe with shrinking. */
 object TextResources {
@@ -229,7 +230,7 @@ object TextResources {
 fun Context.text(key: String): String = TextResources.ids[key]?.let { getString(it) } ?: key
 
 fun Context.message(error: Throwable): String =
-    if (error is io.luftaquila.hometty.core.UserMessage) {
+    if (error is UserMessage) {
         val id =
             requireNotNull(TextResources.ids[error.key]) { "Missing translation: ${error.key}" }
         getString(id, *error.arguments)

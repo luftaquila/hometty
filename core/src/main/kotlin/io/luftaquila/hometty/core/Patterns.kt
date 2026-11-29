@@ -2,8 +2,8 @@ package io.luftaquila.hometty.core
 
 object Patterns {
     fun validate(pattern: String) {
-        require(pattern.length <= 2048) { "message_pattern_too_long" }
-        require(size(pattern) <= 20_000) { "message_pattern_too_complex" }
+        requireMessage(pattern.length <= 2048, "message_pattern_too_long")
+        requireMessage(size(pattern) <= 20_000, "message_pattern_too_complex")
         com.google.re2j.Pattern.compile(pattern)
     }
 

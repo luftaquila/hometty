@@ -1,5 +1,6 @@
 package io.luftaquila.hometty.ui
 
+import android.content.ClipboardManager
 import android.view.View
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -14,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +30,7 @@ import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.core.NotificationLines
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
+import io.luftaquila.hometty.core.StatusAppearance
 import io.luftaquila.hometty.core.Themes
 import io.luftaquila.hometty.core.colorArgb
 import io.luftaquila.hometty.core.get
@@ -52,7 +56,7 @@ fun color(value: String): Color = Color(colorArgb(value))
 
 @Composable
 fun HomettyApp(model: HomeViewModel, features: FeatureModels) {
-    val textContext = androidx.compose.ui.platform.LocalContext.current
+    val textContext = LocalContext.current
     val settings by model.settings.collectAsStateWithLifecycle()
     val route by model.route.collectAsStateWithLifecycle()
     val error by model.error.collectAsStateWithLifecycle()
@@ -187,7 +191,7 @@ fun HomettyApp(model: HomeViewModel, features: FeatureModels) {
 
 @Composable
 fun Header(title: String, back: () -> Unit, actions: @Composable RowScope.() -> Unit = {}) {
-    val textContext = androidx.compose.ui.platform.LocalContext.current
+    val textContext = LocalContext.current
     Row(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -213,7 +217,7 @@ private fun HomeScreen(
     settings: SettingsSnapshot,
     shown: Boolean,
 ) {
-    val textContext = androidx.compose.ui.platform.LocalContext.current
+    val textContext = LocalContext.current
     val session by model.session.collectAsStateWithLifecycle()
     val terminal = session
     LaunchedEffect(terminal) { if (terminal == null) model.ensureTerminal() }
@@ -259,7 +263,7 @@ private fun HomeScreen(
     // Where the keyboard is going, so the key toolbar moves with the animation's start.
     @OptIn(ExperimentalLayoutApi::class)
     val keyboardVisible =
-        WindowInsets.imeAnimationTarget.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        WindowInsets.imeAnimationTarget.getBottom(LocalDensity.current) > 0
     // While text is selected, Back ends selecting before it does anything else.
     var selecting by remember { mutableStateOf(false) }
     BackHandler(enabled = selecting && shown) { view?.endSelection() }
@@ -269,7 +273,9 @@ private fun HomeScreen(
         if (status.isNotEmpty())
             StatusLinesView(
                 status,
-                io.luftaquila.hometty.core.StatusAppearance.decode(settings[Settings.statusAppearance]),
+                remember(settings[Settings.statusAppearance]) {
+                    StatusAppearance.decode(settings[Settings.statusAppearance])
+                },
                 settings,
                 statusFont,
                 Modifier.alpha(if (shown) 1f else 0f).testTag("statusLines"),
@@ -331,7 +337,7 @@ private fun HomeScreen(
                                 val clip =
                                     context
                                         .getSystemService(
-                                            android.content.ClipboardManager::class.java
+                                            ClipboardManager::class.java
                                         )
                                         .primaryClip
                                 clip?.getItemAt(0)?.coerceToText(context)?.toString()?.let(v::paste)

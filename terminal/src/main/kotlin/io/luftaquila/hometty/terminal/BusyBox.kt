@@ -3,6 +3,7 @@ package io.luftaquila.hometty.terminal
 import android.content.Context
 import android.system.Os
 import java.io.File
+import java.nio.file.Files
 
 object BusyBox {
     /** Only the APK-installed executable is run. This link supplies BusyBox's argv[0]. */
@@ -13,7 +14,7 @@ object BusyBox {
         val directory = File(context.filesDir, "bin").apply { check(isDirectory || mkdirs()) }
         val link = File(directory, "busybox")
         if (runCatching { Os.readlink(link.path) }.getOrNull() != bundled.path) {
-            java.nio.file.Files.deleteIfExists(link.toPath())
+            Files.deleteIfExists(link.toPath())
             Os.symlink(bundled.path, link.path)
         }
         return link
@@ -43,11 +44,11 @@ object BusyBox {
         directory
             .listFiles()
             ?.filter { it.name !in names && it.name != "busybox" && it != stamp }
-            ?.forEach { java.nio.file.Files.deleteIfExists(it.toPath()) }
+            ?.forEach { Files.deleteIfExists(it.toPath()) }
         for (name in names) {
             val link = File(directory, name)
             if (runCatching { Os.readlink(link.path) }.getOrNull() != bundled.path) {
-                java.nio.file.Files.deleteIfExists(link.toPath())
+                Files.deleteIfExists(link.toPath())
                 Os.symlink(bundled.path, link.path)
             }
         }

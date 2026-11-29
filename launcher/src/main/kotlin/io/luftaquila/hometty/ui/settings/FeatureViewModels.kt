@@ -71,8 +71,7 @@ constructor(
     banner: ErrorBanner,
     private val storage: Storage,
 ) : LauncherViewModel(context, banner) {
-    /** Bumped when the imported font file changes, so typefaces built from it are rebuilt. */
-    val revision = MutableStateFlow(0)
+    val revision = TerminalFonts.revision
 
     /** Stores [source] as the imported font. */
     fun import(source: Uri, imported: () -> Unit = {}) = launchAction {

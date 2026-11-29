@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.ui.settings
 
 import android.app.role.RoleManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -45,10 +46,10 @@ fun DefaultHomePreference() {
     fun openSettings() {
         try {
             request.launch(Intent(Settings.ACTION_HOME_SETTINGS))
-        } catch (_: android.content.ActivityNotFoundException) {
+        } catch (_: ActivityNotFoundException) {
             try {
                 request.launch(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS))
-            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (_: ActivityNotFoundException) {
                 unavailable = true
             }
         }
@@ -63,7 +64,7 @@ fun DefaultHomePreference() {
         else {
             try {
                 request.launch(roles.createRequestRoleIntent(RoleManager.ROLE_HOME))
-            } catch (_: android.content.ActivityNotFoundException) {
+            } catch (_: ActivityNotFoundException) {
                 openSettings()
             }
         }

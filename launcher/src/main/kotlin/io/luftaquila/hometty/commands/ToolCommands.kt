@@ -8,6 +8,7 @@ import io.luftaquila.hometty.core.StateNames
 import io.luftaquila.hometty.core.StateStore
 import io.luftaquila.hometty.data.Secrets
 import io.luftaquila.hometty.platform.DeviceAccess
+import io.luftaquila.hometty.platform.LocationAccess
 import io.luftaquila.hometty.platform.MusicAccess
 import io.luftaquila.hometty.platform.NetworkData
 import io.luftaquila.hometty.resources.R as TextR
@@ -24,6 +25,7 @@ constructor(
     private val entries: EntryStore,
     private val state: StateStore,
     private val device: Provider<DeviceAccess>,
+    private val location: Provider<LocationAccess>,
     private val network: Provider<NetworkData>,
     private val music: Provider<MusicAccess>,
     private val secrets: Provider<Secrets>,
@@ -49,9 +51,9 @@ constructor(
                     require(settings[Settings.weatherProvider] != "off") {
                         string(TextR.string.message_weather_off)
                     }
-                    val here = device.get().coordinates()
+                    val here = location.get().coordinates()
                     // The providers name the nearest village, not the city.
-                    out(network.get().weather(here.latitude, here.longitude, device.get().place(here)))
+                    out(network.get().weather(here.latitude, here.longitude, location.get().place(here)))
                 }
             },
             command(Commands.rss, gui = Route.Manage(Kinds.RSS)) { rss() },

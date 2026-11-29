@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.Route
+import io.luftaquila.hometty.runtime.StatusLineSource
+import io.luftaquila.hometty.Navigator
 import io.luftaquila.hometty.commands.CommandEvent
 import io.luftaquila.hometty.commands.LauncherEngine
 import io.luftaquila.hometty.core.*
@@ -40,7 +42,7 @@ constructor(
     private val terminals: TerminalHost,
     private val runtime: LauncherRuntime,
     private val notices: TerminalNotices,
-    private val network: NetworkData,
+    private val statusSource: StatusLineSource,
 ) : LauncherViewModel(context, banner) {
     val settings =
         storage.settings.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsSnapshot())
@@ -48,21 +50,21 @@ constructor(
     val apps = catalog.apps
     // Declared before init, which reads it.
     private val launcherPreferences = context.getSharedPreferences("launcher", Context.MODE_PRIVATE)
-    val route = MutableStateFlow<Route>(Route.Home)
+    private val navigator = Navigator()
+    val route = navigator.route
     val appearancePreview = MutableStateFlow<Map<String, String>?>(null)
     val settingsTarget = MutableStateFlow<String?>(null)
-    private val navigationHistory = mutableListOf<Route>()
 
     /** Screens that back can return to, oldest first. */
     val backStack: List<Route>
-        get() = navigationHistory.toList()
+        get() = navigator.backStack
 
     val error = banner.message
     val ready = runtime.ready
     val session = terminals.session
 
     init {
-        if (firstRun) route.value = Route.Start
+        if (firstRun) navigator.reset(Route.Start)
         runtime.start()
         viewModelScope.launch { route.collect { runtime.atHome.value = it == Route.Home } }
         // The home screen has no banner: while its terminal runs, errors print there instead.
@@ -81,92 +83,18 @@ constructor(
 
     // Status lines above the terminal
 
-    /** The last weather line (or why there is none) and when it was asked for; 0: never. */
-    private var weather = ""
-    private var weatherAt = 0L
-    private var weatherFailed = false
-    private var weatherJob: Job? = null
-
-    /** Whether location was allowed at the last ask. */
-    private var weatherLocationAllowed = false
-
-    /** Asks for the weather again when due, or at once once location is allowed. */
-    private fun refreshWeather(snapshot: SettingsSnapshot) {
-        val age = android.os.SystemClock.elapsedRealtime() - weatherAt
-        if (weatherJob?.isActive == true) return
-        val allowed = device.granted(android.Manifest.permission.ACCESS_COARSE_LOCATION)
-        val newlyAllowed = allowed && !weatherLocationAllowed
-        val minutes = if (weatherFailed) 5 else snapshot[Settings.weatherInterval]
-        if (weatherAt != 0L && !newlyAllowed && age < minutes * 60_000L) return
-        weatherAt = android.os.SystemClock.elapsedRealtime()
-        weatherLocationAllowed = allowed
-        weatherJob =
-            viewModelScope.launch {
-                try {
-                    // Not started by the user: no permission dialog every few minutes.
-                    val here = device.coordinates(ask = false)
-                    weather = network.weather(here.latitude, here.longitude, device.place(here))
-                    weatherFailed = false
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    weather = context.message(e)
-                    weatherFailed = true
-                }
-            }
-    }
-
-    private suspend fun statusValues(format: String, snapshot: SettingsSnapshot): Map<String, String> {
-        if (StatusLines.usesWeather(format)) {
-            if (snapshot[Settings.weatherProvider] != "off") refreshWeather(snapshot)
-            else {
-                // Off: nothing is fetched, and turning it on again fetches at once.
-                weatherJob?.cancel()
-                weather = ""
-                weatherAt = 0L
-            }
-        }
-        // System services and the file system: off the main thread, which draws every second.
-        val (status, charging) = withContext(Dispatchers.Default) { device.statusValues() to device.charging() }
-        return status + mapOf(
-            "charging" to if (charging) context.getString(TextR.string.status_charging) else "",
-            "device" to snapshot[Settings.deviceName],
-            "weather" to weather,
-            "weatherAvailable" to (!weatherFailed && weather.isNotBlank()).toString(),
-            "weatherError" to if (weatherFailed) weather else "",
-            "weatherLoading" to (weatherJob?.isActive == true).toString(),
-        )
-    }
-
-    /** The status lines, redrawn every second or every 10 seconds while collected. */
+    /** The status lines; they stop updating while another screen covers the home screen. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val statusLines: StateFlow<List<StatusRow>> =
         settings
             .map { it[Settings.statusLines] }
+            .combine(runtime.atHome) { format, home -> format.takeIf { home } }
             .distinctUntilChanged()
-            .flatMapLatest(::statusPreview)
+            .flatMapLatest { format -> if (format == null) emptyFlow() else statusSource.rows(format) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    /** Also used by the editor: live values without saving the draft or requesting permissions. */
-    fun statusPreview(format: String): Flow<List<StatusRow>> =
-        if (format.isBlank()) flowOf(emptyList())
-        else flow {
-            while (true) {
-                val now = java.time.ZonedDateTime.now()
-                val values = try {
-                    statusValues(format, settings.value)
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    null
-                }
-                if (values != null)
-                    emit(StatusLines.rows(format, values, now, java.util.Locale.getDefault()))
-                val millis = System.currentTimeMillis()
-                delay(
-                    if (StatusLines.showsSeconds(format)) 1000 - millis % 1000
-                    else minOf(10_000L, 60_000 - millis % 60_000)
-                )
-            }
-        }
+    /** Live rows for the editor, without saving the draft or asking for permissions. */
+    fun statusPreview(format: String) = statusSource.rows(format)
 
     fun showError(text: String) = banner.show(text)
 
@@ -179,18 +107,16 @@ constructor(
 
     fun navigate(destination: Route) {
         if (destination == route.value) return
-        if (destination == Route.Home) navigationHistory.clear()
-        else navigationHistory.add(route.value)
         appearancePreview.value = null
         settingsTarget.value = null
-        route.value = destination
+        navigator.navigate(destination)
         banner.dismiss()
     }
 
     fun back() {
         settingsTarget.value = null
         appearancePreview.value = null
-        route.value = navigationHistory.removeLastOrNull() ?: Route.Home
+        navigator.back()
         banner.dismiss()
     }
 
@@ -205,8 +131,7 @@ constructor(
 
     fun finishStart() {
         launcherPreferences.edit().putBoolean("startDone", true).apply()
-        route.value = Route.Home
-        navigationHistory.clear()
+        navigator.reset(Route.Home)
     }
 
     fun foreground(active: Boolean) = runtime.foreground(active)

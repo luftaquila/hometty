@@ -47,6 +47,20 @@ object AppGraph {
 
     @Provides @Singleton fun device(@ApplicationContext context: Context) = DeviceAccess(context)
 
+    @Provides
+    @Singleton
+    fun contacts(@ApplicationContext context: Context, device: DeviceAccess) = Contacts(context, device)
+
+    @Provides
+    @Singleton
+    fun controls(@ApplicationContext context: Context, device: DeviceAccess) = DeviceControls(context, device)
+
+    @Provides @Singleton fun status(@ApplicationContext context: Context) = DeviceStatus(context)
+
+    @Provides
+    @Singleton
+    fun location(@ApplicationContext context: Context, device: DeviceAccess) = LocationAccess(context, device)
+
     @Provides @Singleton fun notifications() = NotificationHub()
 
     @Provides @Singleton fun purchases(@ApplicationContext context: Context) = Purchases(context)

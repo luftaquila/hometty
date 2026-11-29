@@ -3,32 +3,38 @@ package io.luftaquila.hometty.platform
 import android.content.Context
 import androidx.work.*
 import io.luftaquila.hometty.core.Entry
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.core.Patterns
-import io.luftaquila.hometty.core.StateNames
-import io.luftaquila.hometty.data.Secrets
+import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsStore
+import io.luftaquila.hometty.core.StateNames
 import io.luftaquila.hometty.core.StateStore
 import io.luftaquila.hometty.core.UserMessage
+import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.data.Secrets
+import java.io.ByteArrayInputStream
 import java.io.IOException
+import java.nio.charset.Charset
+import java.security.MessageDigest
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.*
 import org.json.JSONObject
 import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
-import io.luftaquila.hometty.core.Settings
-import io.luftaquila.hometty.core.get
-import io.luftaquila.hometty.core.Kinds
-import io.luftaquila.hometty.core.Fields
 
 /** Feeds and weather over HTTPS; feed results are cached in [state]. */
 class NetworkData(
@@ -57,7 +63,7 @@ class NetworkData(
         download(url).let { (bytes, charset) -> String(bytes, charset ?: Charsets.UTF_8) }
 
     /** The body of [url] (4 MiB at most) and the charset its response names, if any. */
-    private suspend fun download(url: String): Pair<ByteArray, java.nio.charset.Charset?> {
+    private suspend fun download(url: String): Pair<ByteArray, Charset?> {
         val request = Request.Builder().url(url).build()
         require(request.url.isHttps) { "not an https URL" }
         val response =
@@ -111,9 +117,9 @@ class NetworkData(
     }
 
     /** The items of feed [body], newest first, filtered and formatted. */
-    private fun render(entry: Entry, body: ByteArray, charset: java.nio.charset.Charset?, url: String): List<String> {
+    private fun render(entry: Entry, body: ByteArray, charset: Charset?, url: String): List<String> {
         val document =
-            Jsoup.parse(java.io.ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
+            Jsoup.parse(ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
         val items =
             document.select(entry.fields[Fields.ENTRY_TAG].orEmpty().ifBlank { "item, entry" }).take(100)
         val include = entry.fields[Fields.INCLUDE].orEmpty()
@@ -160,7 +166,7 @@ class NetworkData(
         // One at a time: concurrent fetches of a feed would announce the same items twice.
         recording.withLock { recordLocked(entry, items, announce) }
 
-    private val recording = kotlinx.coroutines.sync.Mutex()
+    private val recording = Mutex()
 
     private suspend fun recordLocked(entry: Entry, items: List<String>, announce: Boolean): String {
         val bounded = items.take(50)
@@ -217,7 +223,7 @@ class NetworkData(
         val temperature =
             when (units) {
                 "imperial" -> now.getString("temp_F")
-                "standard" -> "%.1f".format(java.util.Locale.ROOT, celsius + 273.15)
+                "standard" -> "%.1f".format(Locale.ROOT, celsius + 273.15)
                 else -> now.getString("temp_C")
             }
         val city =
@@ -282,7 +288,7 @@ class NetworkData(
         private const val FEED_WORK = "hometty-rss"
 
         private fun itemId(text: String) =
-            java.security.MessageDigest.getInstance("SHA-256")
+            MessageDigest.getInstance("SHA-256")
                 .digest(text.toByteArray())
                 .take(12)
                 .joinToString("") { "%02x".format(it) }
@@ -302,14 +308,14 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     try {
                         network.feed(it)
                     } catch (e: Exception) {
-                        if (e is kotlinx.coroutines.CancellationException) throw e
+                        if (e is CancellationException) throw e
                         failures++
                     }
                 }
             if (failures > 0) return if (runAttemptCount < 3) Result.retry() else Result.failure()
             Result.success()
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
             if (e is IOException && runAttemptCount < 3) Result.retry() else Result.failure()
         }
     }

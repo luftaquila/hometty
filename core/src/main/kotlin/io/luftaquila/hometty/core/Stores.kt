@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.core
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 /** Saved settings. Every write is checked against the setting definitions. */
 interface SettingsStore {
@@ -55,3 +56,15 @@ object StateNames {
     fun feedShown(feedId: String) = "rss.$feedId.shown"
 
 }
+
+@Serializable
+data class Entry(
+    val id: String,
+    val kind: String,
+    val name: String,
+    val fields: Map<String, String> = emptyMap(),
+    val created: Long = System.currentTimeMillis(),
+)
+
+@Serializable
+data class Backup(val version: Int = 1, val settings: SettingsSnapshot, val entries: List<Entry>)

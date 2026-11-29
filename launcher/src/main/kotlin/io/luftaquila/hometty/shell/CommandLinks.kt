@@ -5,13 +5,14 @@ import android.system.Os
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.commands.CommandNames
 import io.luftaquila.hometty.core.AppNames
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.EntryStore
-import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.core.Fields
-import io.luftaquila.hometty.core.AppPrefs
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.runtime.AppCatalog
 import java.io.File
+import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.sync.Mutex
@@ -70,13 +71,13 @@ constructor(
         folder
             .listFiles()
             ?.filter { it.name !in names }
-            ?.forEach { java.nio.file.Files.deleteIfExists(it.toPath()) }
+            ?.forEach { Files.deleteIfExists(it.toPath()) }
         // One name the file system refuses must not cost the others their links.
         names.forEach { name ->
             val file = File(folder, name)
             if (runCatching { Os.readlink(file.path) }.getOrNull() != binary.path)
                 runCatching {
-                    java.nio.file.Files.deleteIfExists(file.toPath())
+                    Files.deleteIfExists(file.toPath())
                     Os.symlink(binary.path, file.path)
                 }
         }

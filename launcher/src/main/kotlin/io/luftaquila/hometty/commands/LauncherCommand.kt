@@ -7,6 +7,7 @@ import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.CommandSpec
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.SettingsSnapshot
+import kotlinx.coroutines.CancellationException
 
 /** What running a launcher command produces, in order. */
 sealed interface CommandEvent {
@@ -113,7 +114,7 @@ class CommandCall(
         try {
             block()
         } catch (e: Exception) {
-            if (e is kotlinx.coroutines.CancellationException || e is CliUsageException) throw e
+            if (e is CancellationException || e is CliUsageException) throw e
             throw IllegalStateException("$target: ${texts.message(e)}", e)
         }
 

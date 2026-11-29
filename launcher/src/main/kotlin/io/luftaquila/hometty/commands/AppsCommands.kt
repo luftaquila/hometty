@@ -6,20 +6,21 @@ import android.provider.Settings as AndroidSettings
 import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.core.AppLaunches
 import io.luftaquila.hometty.core.AppNames
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.core.Cli
 import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.EntryStore
-import io.luftaquila.hometty.core.Settings
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.core.SearchEngines
+import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
-import io.luftaquila.hometty.core.Kinds
-import io.luftaquila.hometty.core.Fields
-import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.platform.PlatformRequest
 import io.luftaquila.hometty.runtime.AppCatalog
+import java.text.Collator
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -117,7 +118,7 @@ constructor(
     /** Launch statistics: totals, then launched apps, most launched first. */
     private suspend fun CommandCall.status(catalog: AppCatalog) {
         val stored = entries.list(Kinds.APP).associateBy { it.name }
-        val collator = java.text.Collator.getInstance()
+        val collator = Collator.getInstance()
         val launched =
             AppLaunches.mostLaunched(
                 catalog.apps.value
@@ -145,7 +146,7 @@ constructor(
                     (AppNames.key(it.label).contains(AppNames.key(query)) ||
                         it.packageName.contains(query, true))
             }
-        val collator = java.text.Collator.getInstance()
+        val collator = Collator.getInstance()
         out(
             if (has(Cli.long))
             // Each app with its ID and how often it was launched.

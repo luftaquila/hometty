@@ -1,5 +1,6 @@
 package io.luftaquila.hometty.runtime
 
+import android.os.Process
 import io.luftaquila.hometty.commands.Texts
 import io.luftaquila.hometty.core.AppLaunches
 import io.luftaquila.hometty.core.AppNames
@@ -43,7 +44,7 @@ constructor(
         return requireNotNull(
             apps.value
                 .filter { it.id == query || it.packageName == query || AppNames.key(it.label) == key }
-                .minByOrNull { if (it.user == android.os.Process.myUserHandle()) 0 else 1 }
+                .minByOrNull { if (it.user == Process.myUserHandle()) 0 else 1 }
         ) {
             texts.string(TextR.string.app_not_found, query)
         }

@@ -15,7 +15,7 @@
 #include <deque>
 
 // dropped: history lines discarded at the limit; cells: cells the history holds.
-struct Screen { VTerm* term; VTermScreen* screen; std::deque<std::vector<VTermScreenCell>> history; int limit; long dropped; size_t cells; };
+struct Screen { VTerm* term; VTermScreen* screen; std::deque<std::vector<VTermScreenCell>> history; int limit; long dropped; size_t cells; std::vector<jint> frame; };
 static Screen* screen(jlong p) { return reinterpret_cast<Screen*>(p); }
 // Blank cell past a saved line's end; a zeroed one would stall libvterm's resize.
 static VTermScreenCell blank(Screen* s) {
@@ -94,12 +94,13 @@ extern "C" JNIEXPORT void JNICALL Java_io_luftaquila_hometty_terminal_Native_pal
     std::vector<jint> rgb(n); env->GetIntArrayRegion(colors,0,n,rgb.data());
     for(int i=0;i<n;i++) { VTermColor col; vterm_color_rgb(&col,(rgb[i]>>16)&0xFF,(rgb[i]>>8)&0xFF,rgb[i]&0xFF); vterm_state_set_palette_color(state,i,&col); }
 }
-extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Native_cells(JNIEnv* env,jobject,jlong ptr,jint offset) {
-    auto s=screen(ptr); int rows,cols; vterm_get_size(s->term,&rows,&cols); std::vector<jint> cells(rows*cols*10+2);
+// Fills s->frame with the screen [offset] lines back: cursor, then 10 ints per cell. Its buffer is reused.
+static int fillFrame(Screen* s,int offset) {
+    int rows,cols; vterm_get_size(s->term,&rows,&cols); auto& cells=s->frame; cells.assign(rows*cols*10+2,0);
     VTermPos cursor; vterm_state_get_cursorpos(vterm_obtain_state(s->term),&cursor); cells[0]=cursor.row;cells[1]=cursor.col;
-    int history=s->history.size(); if(offset>history) offset=history;
+    int history=s->history.size(); if(offset>history) offset=history; const VTermScreenCell empty=blank(s);
     for(int r=0;r<rows;r++) for(int c=0;c<cols;c++) {
-        VTermScreenCell cell=blank(s); int line=r-offset;
+        VTermScreenCell cell=empty; int line=r-offset;
         if(line<0) { const auto& row=s->history[history+line]; if(c<static_cast<int>(row.size())) cell=row[c]; }
         else vterm_screen_get_cell(s->screen,VTermPos{line,c},&cell);
         int defaults=(VTERM_COLOR_IS_DEFAULT_FG(&cell.fg)?8:0)|(VTERM_COLOR_IS_DEFAULT_BG(&cell.bg)?16:0);
@@ -112,7 +113,14 @@ extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Nativ
         cells[i+7]=0xFF000000|(cell.bg.rgb.red<<16)|(cell.bg.rgb.green<<8)|cell.bg.rgb.blue;
         cells[i+8]=(cell.attrs.bold?1:0)|(cell.attrs.underline?2:0)|(cell.attrs.reverse?4:0)|defaults; cells[i+9]=cell.width;
     }
-    auto result=env->NewIntArray(cells.size());env->SetIntArrayRegion(result,0,cells.size(),cells.data());return result;
+    return cells.size();
+}
+extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Native_cells(JNIEnv* env,jobject,jlong ptr,jint offset) {
+    auto s=screen(ptr); int n=fillFrame(s,offset); auto result=env->NewIntArray(n);env->SetIntArrayRegion(result,0,n,s->frame.data());return result;
+}
+// Copies the frame into [out] when it is large enough; the frame's size either way.
+extern "C" JNIEXPORT jint JNICALL Java_io_luftaquila_hometty_terminal_Native_cellsInto(JNIEnv* env,jobject,jlong ptr,jint offset,jintArray out) {
+    auto s=screen(ptr); int n=fillFrame(s,offset); if(env->GetArrayLength(out)>=n) env->SetIntArrayRegion(out,0,n,s->frame.data()); return n;
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Native_spawn(JNIEnv* env,jobject,jstring executable,jobjectArray arguments,jstring directory,jobjectArray environment,jint rows,jint cols,jboolean defer) {
     // Standard UTF-8: GetStringUTFChars splits characters outside the BMP into two.

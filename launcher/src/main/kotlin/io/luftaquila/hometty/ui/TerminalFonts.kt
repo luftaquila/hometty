@@ -4,14 +4,21 @@ import android.content.Context
 import android.graphics.Typeface
 import android.graphics.fonts.Font
 import android.graphics.fonts.FontFamily
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
 import io.luftaquila.hometty.R
 import io.luftaquila.hometty.core.Fonts
 import io.luftaquila.hometty.resources.R as TextR
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Terminal typefaces: the chosen font, then Jetendard, then the system fonts. */
 object TerminalFonts {
     const val CUSTOM_FILE = "custom-font.ttf"
+
+    /** Bumped when the imported font file changes, so typefaces built from it are rebuilt. */
+    val revision = MutableStateFlow(0)
 
     private val cache = HashMap<String, Typeface>()
 
@@ -71,5 +78,15 @@ object TerminalFonts {
                 FontFamily.Builder(Font.Builder(resources, R.font.jetendard).build()).build()
             )
         return builder.setSystemFallback("monospace").build()
+    }
+}
+
+/** Font [id] as a font family, built again only when [id] or the imported font changes. */
+@Composable
+fun rememberTerminalFontFamily(id: String): androidx.compose.ui.text.font.FontFamily {
+    val context = LocalContext.current
+    val revision = TerminalFonts.revision.collectAsState().value
+    return androidx.compose.runtime.remember(id, revision) {
+        androidx.compose.ui.text.font.FontFamily(TerminalFonts.typeface(context, id))
     }
 }

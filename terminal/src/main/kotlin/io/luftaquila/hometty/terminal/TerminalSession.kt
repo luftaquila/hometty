@@ -8,6 +8,7 @@ import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 
@@ -31,6 +32,8 @@ internal object Native {
     external fun resize(pointer: Long, fd: Int, rows: Int, cols: Int)
 
     external fun cells(pointer: Long, offset: Int): IntArray
+
+    external fun cellsInto(pointer: Long, offset: Int, out: IntArray): Int
 
     external fun historySize(pointer: Long): Int
 
@@ -357,6 +360,14 @@ class TerminalSession(
     fun cells(offset: Int = 0): IntArray =
         synchronized(monitor) { if (pointer == 0L) IntArray(0) else Native.cells(pointer, offset) }
 
+    /** [cells] written into [buffer] when it is large enough, else into a new array. */
+    fun cellsInto(buffer: IntArray, offset: Int = 0): IntArray =
+        synchronized(monitor) {
+            if (pointer == 0L) return IntArray(0)
+            val size = Native.cellsInto(pointer, offset, buffer)
+            if (size <= buffer.size) buffer else IntArray(size).also { Native.cellsInto(pointer, offset, it) }
+        }
+
     fun historySize(): Int =
         synchronized(monitor) { if (pointer == 0L) 0 else Native.historySize(pointer) }
 
@@ -612,6 +623,6 @@ private fun indexOf(bytes: ByteArray, needle: ByteArray, from: Int): Int {
     return -1
 }
 
-private suspend fun kotlinx.coroutines.flow.StateFlow<Int?>.firstDone() {
+private suspend fun StateFlow<Int?>.firstDone() {
     first { it != null }
 }

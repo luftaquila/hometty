@@ -2,6 +2,7 @@ package io.luftaquila.hometty
 
 import android.content.*
 import android.content.pm.ActivityInfo
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
@@ -25,6 +26,7 @@ import io.luftaquila.hometty.ui.HomettyApp
 import io.luftaquila.hometty.ui.settings.BackupViewModel
 import io.luftaquila.hometty.ui.settings.FeatureModels
 import io.luftaquila.hometty.ui.settings.FontViewModel
+import java.lang.ref.WeakReference
 import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
@@ -59,7 +61,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         replacing = latest?.get()?.takeIf { it !== this }
-        latest = java.lang.ref.WeakReference(this)
+        latest = WeakReference(this)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent { HomettyApp(model, FeatureModels(backup, fonts)) }
         lifecycleScope.launch {
@@ -94,7 +96,7 @@ class MainActivity : ComponentActivity() {
                             window.clearFlags(WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER)
                             // The terminal's background, so no other color shows at launch.
                             window.setBackgroundDrawable(
-                                android.graphics.drawable.ColorDrawable(
+                                ColorDrawable(
                                     io.luftaquila.hometty.core.colorArgb(settings[Settings.background])
                                 )
                             )
@@ -165,6 +167,6 @@ class MainActivity : ComponentActivity() {
         var started = 0
 
         /** The newest launcher window. */
-        var latest: java.lang.ref.WeakReference<MainActivity>? = null
+        var latest: WeakReference<MainActivity>? = null
     }
 }

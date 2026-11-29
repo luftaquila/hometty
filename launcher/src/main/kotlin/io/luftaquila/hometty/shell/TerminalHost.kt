@@ -1,10 +1,15 @@
 package io.luftaquila.hometty.shell
 
 import android.content.Context
+import android.os.Environment
+import android.os.Process
+import android.os.SystemClock
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.BuildConfig
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
+import io.luftaquila.hometty.core.ShellMarks
+import io.luftaquila.hometty.core.ShellPrompt
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.terminal.TerminalSession
@@ -18,7 +23,7 @@ import kotlinx.coroutines.sync.withLock
 
 /** Internal storage root: the shell's default home. */
 @Suppress("DEPRECATION")
-fun sharedStorage(): File = android.os.Environment.getExternalStorageDirectory()
+fun sharedStorage(): File = Environment.getExternalStorageDirectory()
 
 /** The app's own folder ($HOMETTY_DATA): history and .shrc, and the fallback home. */
 fun appFolder(context: Context): File = File(context.filesDir, "home").apply { mkdirs() }
@@ -55,8 +60,8 @@ constructor(
                 cleaned = true
                 // A killed process leaves its setup file: delete those from earlier processes.
                 val started =
-                    System.currentTimeMillis() - android.os.SystemClock.elapsedRealtime() +
-                        android.os.Process.getStartElapsedRealtime()
+                    System.currentTimeMillis() - SystemClock.elapsedRealtime() +
+                        Process.getStartElapsedRealtime()
                 context.filesDir
                     .listFiles { file -> file.name.startsWith("shellrc-") && file.lastModified() < started }
                     ?.forEach { it.delete() }
@@ -71,7 +76,7 @@ constructor(
             val requestedHome = prefs[Settings.shellHome].ifBlank { sharedStorage().path }
             home = if (io.luftaquila.hometty.core.usableHomeFolder(requestedHome)) requestedHome else data.path
             val setup = buildString {
-                append(io.luftaquila.hometty.core.ShellPrompt.setup(prefs))
+                append(ShellPrompt.setup(prefs))
                 if (home != requestedHome)
                     append(
                         "case \"\$-\" in *i*) printf '%s\\n\\n' " +
@@ -128,8 +133,8 @@ constructor(
                     "HOMETTY_LOADING=1; [ ! -f \"\$HOMETTY_DATA/.shrc\" ] || . \"\$HOMETTY_DATA/.shrc\"; unset HOMETTY_LOADING\n"
                 )
                 // A PS1 from .shrc keeps the prompt marks the terminal finds the prompt by.
-                val start = io.luftaquila.hometty.core.ShellMarks.PROMPT
-                val end = io.luftaquila.hometty.core.ShellMarks.INPUT
+                val start = ShellMarks.PROMPT
+                val end = ShellMarks.INPUT
                 append(
                     "case \"\$PS1\" in *${io.luftaquila.hometty.core.Shell.quote(start)}*) ;; " +
                         "*) PS1=${io.luftaquila.hometty.core.Shell.quote("\\[$start\\]")}\"\$PS1\"${io.luftaquila.hometty.core.Shell.quote("\\[$end\\]")} ;; esac\n"

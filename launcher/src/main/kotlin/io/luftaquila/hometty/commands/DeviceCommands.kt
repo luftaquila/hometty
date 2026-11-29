@@ -4,6 +4,9 @@ import android.provider.Settings as AndroidSettings
 import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.platform.DeviceAccess
+import io.luftaquila.hometty.platform.DeviceControls
+import io.luftaquila.hometty.platform.DeviceStatus
+import io.luftaquila.hometty.platform.LocationAccess
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -12,6 +15,9 @@ class DeviceCommands
 @Inject
 constructor(
     private val device: Provider<DeviceAccess>,
+    private val controls: Provider<DeviceControls>,
+    private val location: Provider<LocationAccess>,
+    private val status: Provider<DeviceStatus>,
 ) : CommandGroup {
     override val commands =
         listOf(
@@ -24,20 +30,20 @@ constructor(
             command(Commands.airplane) {
                 device.get().settings(AndroidSettings.ACTION_AIRPLANE_MODE_SETTINGS)
             },
-            command(Commands.brightness) { out(device.get().brightness(operand())) },
-            command(Commands.volume) { out(device.get().volume(operands.firstOrNull())) },
-            command(Commands.flash) { out(device.get().flash(operands.firstOrNull())) },
+            command(Commands.brightness) { out(controls.get().brightness(operand())) },
+            command(Commands.volume) { out(controls.get().volume(operands.firstOrNull())) },
+            command(Commands.flash) { out(controls.get().flash(operands.firstOrNull())) },
             command(Commands.vibrate) {
                 val milliseconds =
                     operands.firstOrNull()?.let {
                         it.toLongOrNull() ?: throw CliUsageException("vibrate: expected 1-5000 milliseconds")
                     } ?: 100
-                device.get().vibrate(milliseconds)
+                controls.get().vibrate(milliseconds)
                 out("vibrated: $milliseconds ms")
             },
-            command(Commands.location) { out(device.get().location()) },
+            command(Commands.location) { out(location.get().location()) },
             command(Commands.status) {
-                out(device.get().status().entries.joinToString("\n") { "${it.key}: ${it.value}" })
+                out(status.get().status().entries.joinToString("\n") { "${it.key}: ${it.value}" })
             },
         )
 }

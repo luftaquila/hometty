@@ -1,25 +1,31 @@
 package io.luftaquila.hometty.runtime
 
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.ConnectivityManager
+import android.service.notification.NotificationListenerService
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.luftaquila.hometty.core.AppPrefs
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.StateNames
 import io.luftaquila.hometty.core.get
-import io.luftaquila.hometty.core.Kinds
-import io.luftaquila.hometty.core.Fields
-import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.data.Storage
 import io.luftaquila.hometty.platform.NetworkData
+import io.luftaquila.hometty.platform.NotificationAccess
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.message
 import io.luftaquila.hometty.shell.CLEAR_LINE
 import io.luftaquila.hometty.shell.CommandLinks
 import io.luftaquila.hometty.shell.TerminalHost
 import io.luftaquila.hometty.shell.TerminalNotices
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.*
@@ -49,7 +55,7 @@ constructor(
     private var foregroundWork: Job? = null
 
     /** Launcher windows alive; the shell stops with the last. */
-    private val windows = java.util.concurrent.atomic.AtomicInteger()
+    private val windows = AtomicInteger()
 
     private val _ready = MutableStateFlow(false)
 
@@ -68,11 +74,11 @@ constructor(
             failures("Startup") {
                 // Rebinds the listener Android may leave unbound after the process dies.
                 if (
-                    androidx.core.app.NotificationManagerCompat.getEnabledListenerPackages(context)
+                    NotificationManagerCompat.getEnabledListenerPackages(context)
                         .contains(context.packageName)
                 )
-                    android.service.notification.NotificationListenerService.requestRebind(
-                        android.content.ComponentName(context, io.luftaquila.hometty.platform.NotificationAccess::class.java)
+                    NotificationListenerService.requestRebind(
+                        ComponentName(context, NotificationAccess::class.java)
                     )
                 withContext(Dispatchers.IO) { storage.recover() }
                 catalog.refresh()
@@ -226,7 +232,7 @@ constructor(
         // The same test as the background refresh: an unmetered network.
         if (
             prefs[Settings.rssWifiOnly] &&
-                context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
+                context.getSystemService(ConnectivityManager::class.java).isActiveNetworkMetered
         )
             return
         for (feed in storage.list(Kinds.RSS).filter { it.fields[Fields.ENABLED] != "false" }) {

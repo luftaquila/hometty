@@ -8,17 +8,19 @@ import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.room.*
 import io.luftaquila.hometty.core.*
 import java.io.File
+import java.io.FileOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.*
-import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -121,7 +123,7 @@ abstract class HomettyDatabase : RoomDatabase() {
 class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
     private val dir = context.filesDir
     private val mutex = Mutex()
-    val recoveredSettings = java.util.concurrent.atomic.AtomicBoolean(false)
+    val recoveredSettings = AtomicBoolean(false)
     private val store =
         DataStoreFactory.create(
             serializer = SettingsSerializer,
@@ -201,7 +203,6 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
         previous: Entry?,
     ): Entry {
         Collections.validate(kind, name, fields)
-        require(fields.values.all { it.length <= 262144 }) { "value too large" }
         val entry =
             Entry(
                 previous?.id ?: UUID.randomUUID().toString(),
@@ -283,13 +284,6 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
         require(value.entries.size <= 10000) { "Too many entries" }
         require(value.entries.map { it.id }.distinct().size == value.entries.size)
         require(value.entries.map { it.kind to it.name }.distinct().size == value.entries.size)
-        require(
-            value.entries.all {
-                it.kind in Collections.backupKinds && it.name.isNotBlank() && it.fields.values.all { v -> v.length <= 262144 }
-            }
-        ) {
-            "Invalid record"
-        }
         value.entries.forEach { Collections.validate(it.kind, it.name, it.fields) }
         font?.let { bytes ->
             require(
@@ -314,12 +308,12 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
             val fontExisted = font.exists()
             if (fontExisted) {
                 font.copyTo(fontBackup, true)
-                java.io.FileOutputStream(fontBackup, true).use { it.fd.sync() }
+                FileOutputStream(fontBackup, true).use { it.fd.sync() }
             } else fontBackup.delete()
             File(dir, "restore-journal.tmp")
                 .apply {
                     writeText(json.encodeToString(Recovery(previous, fontExisted)))
-                    java.io.FileOutputStream(this, true).use { it.fd.sync() }
+                    FileOutputStream(this, true).use { it.fd.sync() }
                 }
                 .also { check(it.renameTo(journal)) { "Cannot create restore journal" } }
             try {

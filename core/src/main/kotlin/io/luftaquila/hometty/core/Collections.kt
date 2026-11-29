@@ -1,5 +1,7 @@
 package io.luftaquila.hometty.core
 
+import java.net.URI
+
 /** Entry kinds. */
 object Kinds {
     const val ALIAS = "alias"
@@ -110,6 +112,7 @@ object Collections {
 
     fun validate(kind: String, name: String, fields: Map<String, String>) {
         require(kind in backupKinds) { "unknown kind $kind" }
+        requireMessage(fields.values.all { it.length <= 262144 }, "error_too_long")
         requireMessage(name.isNotBlank() && name.length <= 1024, "error_entry_name")
         val spec = byKind[kind] ?: return
         for (field in spec.fields) {
@@ -122,7 +125,7 @@ object Collections {
                 Patterns.validate(value)
         }
         if (kind == Kinds.RSS) {
-            val uri = runCatching { java.net.URI(fields[Fields.URL].orEmpty()) }.getOrNull()
+            val uri = runCatching { URI(fields[Fields.URL].orEmpty()) }.getOrNull()
             requireMessage(uri?.scheme == "https" && !uri.host.isNullOrBlank(), "error_https_url")
         }
         if (kind == Kinds.ALIAS) {
@@ -140,10 +143,8 @@ object Collections {
             requireMessage(fields[Fields.COMMAND].orEmpty().length <= 16384, "message_alias_too_long", name)
         }
         if (kind == Kinds.NOTIFICATION_RULE)
-            require(fields[Fields.PACKAGE].orEmpty().matches(Regex("[A-Za-z0-9_.]+"))) {
-                "message_package_required"
-            }
+            requireMessage(fields[Fields.PACKAGE].orEmpty().matches(Regex("[A-Za-z0-9_.]+")), "message_package_required")
         if (kind == Kinds.NOTE)
-            require(!fields[Fields.TEXT].isNullOrBlank()) { "message_note_text_required" }
+            requireMessage(!fields[Fields.TEXT].isNullOrBlank(), "message_note_text_required")
     }
 }

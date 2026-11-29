@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.ui
 
 import android.content.pm.LauncherApps
+import android.os.Process
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -117,7 +118,7 @@ fun AppPicker(
                             AppIcon(app)
                             Column(Modifier.weight(1f)) {
                                 Text(app.label)
-                                if (app.user != android.os.Process.myUserHandle())
+                                if (app.user != Process.myUserHandle())
                                     Text(
                                         context.getString(TextR.string.apps_profile),
                                         style = MaterialTheme.typography.bodySmall,

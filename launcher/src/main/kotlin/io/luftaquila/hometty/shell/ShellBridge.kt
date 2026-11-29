@@ -3,6 +3,7 @@ package io.luftaquila.hometty.shell
 import android.content.Context
 import android.net.LocalServerSocket
 import android.net.LocalSocket
+import android.os.Process
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.commands.CommandEvent
@@ -12,6 +13,7 @@ import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsStore
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.resources.R as TextR
 import java.io.DataInputStream
 import java.io.DataOutputStream
@@ -35,7 +37,7 @@ constructor(
     private val completion: Completion,
     private val settings: SettingsStore,
     private val links: CommandLinks,
-    private val device: io.luftaquila.hometty.platform.DeviceAccess,
+    private val device: DeviceAccess,
 ) {
     /** A root shell was asked for through the su function; cleared when the session stops. */
     val rootRequested = MutableStateFlow(false)
@@ -44,7 +46,7 @@ constructor(
     val navigation = Channel<Route>(Channel.BUFFERED)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val address = "hometty-${android.os.Process.myUid()}-${UUID.randomUUID()}"
+    private val address = "hometty-${Process.myUid()}-${UUID.randomUUID()}"
     private val server = LocalServerSocket(address)
     private val clients = Semaphore(8)
 
@@ -74,7 +76,7 @@ constructor(
         scope.launch {
             while (isActive) {
                 val socket = server.accept()
-                if (socket.peerCredentials.uid != android.os.Process.myUid()) {
+                if (socket.peerCredentials.uid != Process.myUid()) {
                     socket.close()
                     continue
                 }

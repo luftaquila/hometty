@@ -1,19 +1,32 @@
 package io.luftaquila.hometty.terminal
 
-import io.luftaquila.hometty.resources.R as TextR
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.Typeface
 import android.text.Editable
 import android.text.InputType
+import android.text.Selection
+import android.util.TypedValue
+import android.view.ActionMode
+import android.view.KeyCharacterMap
 import android.view.KeyEvent
+import android.view.Menu
+import android.view.MenuItem
 import android.view.MotionEvent
+import android.view.VelocityTracker
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
+import android.widget.OverScroller
+import io.luftaquila.hometty.resources.R as TextR
 import kotlin.math.floor
 
 /** Canvas: terminal cells and alternate screens are not rows of text. */
@@ -46,10 +59,10 @@ class TerminalView(context: Context) : View(context) {
         private set
     /** Copies text chosen with [startSelection]. */
     var onCopy: (String) -> Unit = {}
-    var cursorColor = android.graphics.Color.WHITE
-    var foregroundColor = android.graphics.Color.WHITE
+    var cursorColor = Color.WHITE
+    var foregroundColor = Color.WHITE
     var inputColor = 0xFF00FF00.toInt()
-    var terminalBackground = android.graphics.Color.BLACK
+    var terminalBackground = Color.BLACK
     private val inputConnection by lazy { TerminalInputConnection() }
     val composingText: String
         get() = inputConnection.pendingText
@@ -94,13 +107,13 @@ class TerminalView(context: Context) : View(context) {
     private var downY = 0f
     private var dragged = false
     // Scrolling follows the finger with sub-line remainders and keeps going after a fling.
-    private val scroller = android.widget.OverScroller(context)
-    private var velocity: android.view.VelocityTracker? = null
+    private val scroller = OverScroller(context)
+    private var velocity: VelocityTracker? = null
     private var scrollRemainder = 0f
     private var flingY = 0
-    private val touchSlop = android.view.ViewConfiguration.get(context).scaledTouchSlop
-    private val minFling = android.view.ViewConfiguration.get(context).scaledMinimumFlingVelocity
-    private val maxFling = android.view.ViewConfiguration.get(context).scaledMaximumFlingVelocity
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private val minFling = ViewConfiguration.get(context).scaledMinimumFlingVelocity
+    private val maxFling = ViewConfiguration.get(context).scaledMaximumFlingVelocity
     var fontSize: Float = 14f
         set(value) {
             if (field == value) return
@@ -120,8 +133,8 @@ class TerminalView(context: Context) : View(context) {
     private fun measureGrid() {
         // Like sp in Compose, including Android 14's nonlinear font scaling.
         paint.textSize =
-            android.util.TypedValue.applyDimension(
-                android.util.TypedValue.COMPLEX_UNIT_SP,
+            TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_SP,
                 fontSize,
                 resources.displayMetrics,
             )
@@ -137,10 +150,17 @@ class TerminalView(context: Context) : View(context) {
         measureGrid()
     }
 
+    /** The last frame's cells, reused by the next. */
+    private var cellBuffer = IntArray(0)
+
+    /** One cell's characters: up to 6 code points of 2 chars. */
+    private val glyph = CharArray(12)
+
     override fun onDraw(canvas: Canvas) {
         canvas.drawColor(terminalBackground)
         val session = session ?: return
-        val cells = session.cells(scrollback)
+        cellBuffer = session.cellsInto(cellBuffer, scrollback)
+        val cells = cellBuffer
         if (cells.isEmpty()) return
         for (r in 0 until session.rows) {
             var c = 0
@@ -173,14 +193,13 @@ class TerminalView(context: Context) : View(context) {
             paint.color = if (reverse) bg else fg
             paint.isFakeBoldText = cells[i + 8] and 1 != 0
             paint.isUnderlineText = cells[i + 8] and 2 != 0
-            val text = buildString {
-                for (j in 0..5) {
-                    val cp = cells[i + j]
-                    if (cp <= 0) break
-                    if (Character.isValidCodePoint(cp)) append(String(Character.toChars(cp)))
-                }
+            var length = 0
+            for (j in 0..5) {
+                val cp = cells[i + j]
+                if (cp <= 0) break
+                if (Character.isValidCodePoint(cp)) length += Character.toChars(cp, glyph, length)
             }
-            canvas.drawText(text, c * charWidth, r * lineHeight + baseline, paint)
+            canvas.drawText(glyph, 0, length, c * charWidth, r * lineHeight + baseline, paint)
         }
         paint.isUnderlineText = false
         paint.isFakeBoldText = false
@@ -233,7 +252,7 @@ class TerminalView(context: Context) : View(context) {
 
     /** First and last selected cells, both included; null: nothing selected. */
     private var selection: Pair<Cell, Cell>? = null
-    private var selectionMode: android.view.ActionMode? = null
+    private var selectionMode: ActionMode? = null
     /** The handle being dragged: 1 the start, 2 the end, 0 none. */
     private var handle = 0
     // From the finger to the cell the dragged handle points at.
@@ -273,24 +292,24 @@ class TerminalView(context: Context) : View(context) {
         // Ending an earlier selection clears it, so that comes first.
         selectionMode?.finish()
         selection = Cell(row, start) to Cell(row, end)
-        selectionMode = startActionMode(selectionActions, android.view.ActionMode.TYPE_FLOATING)
+        selectionMode = startActionMode(selectionActions, ActionMode.TYPE_FLOATING)
         if (selectionMode == null) selection = null
         onSelectionChanged(selection != null)
         invalidate()
     }
 
     private val selectionActions =
-        object : android.view.ActionMode.Callback2() {
-            override fun onCreateActionMode(mode: android.view.ActionMode, menu: android.view.Menu): Boolean {
+        object : ActionMode.Callback2() {
+            override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean {
                 menu
-                    .add(android.view.Menu.NONE, android.R.id.copy, android.view.Menu.NONE, android.R.string.copy)
-                    .setShowAsAction(android.view.MenuItem.SHOW_AS_ACTION_IF_ROOM)
+                    .add(Menu.NONE, android.R.id.copy, Menu.NONE, android.R.string.copy)
+                    .setShowAsAction(MenuItem.SHOW_AS_ACTION_IF_ROOM)
                 return true
             }
 
-            override fun onPrepareActionMode(mode: android.view.ActionMode, menu: android.view.Menu) = false
+            override fun onPrepareActionMode(mode: ActionMode, menu: Menu) = false
 
-            override fun onActionItemClicked(mode: android.view.ActionMode, item: android.view.MenuItem): Boolean {
+            override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
                 if (item.itemId != android.R.id.copy) return false
                 val session = session
                 val (start, end) = selection ?: return false
@@ -299,7 +318,7 @@ class TerminalView(context: Context) : View(context) {
                 return true
             }
 
-            override fun onDestroyActionMode(mode: android.view.ActionMode) {
+            override fun onDestroyActionMode(mode: ActionMode) {
                 selectionMode = null
                 selection = null
                 handle = 0
@@ -307,7 +326,7 @@ class TerminalView(context: Context) : View(context) {
                 invalidate()
             }
 
-            override fun onGetContentRect(mode: android.view.ActionMode, view: View, outRect: android.graphics.Rect) {
+            override fun onGetContentRect(mode: ActionMode, view: View, outRect: Rect) {
                 val session = session
                 val (start, end) = selection ?: return super.onGetContentRect(mode, view, outRect)
                 if (session == null) return super.onGetContentRect(mode, view, outRect)
@@ -429,16 +448,16 @@ class TerminalView(context: Context) : View(context) {
                 InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
         info.imeOptions = EditorInfo.IME_FLAG_NO_EXTRACT_UI or EditorInfo.IME_ACTION_NONE
         info.initialSelStart =
-            android.text.Selection.getSelectionStart(inputConnection.getEditable()).coerceAtLeast(0)
+            Selection.getSelectionStart(inputConnection.getEditable()).coerceAtLeast(0)
         info.initialSelEnd =
-            android.text.Selection.getSelectionEnd(inputConnection.getEditable()).coerceAtLeast(0)
+            Selection.getSelectionEnd(inputConnection.getEditable()).coerceAtLeast(0)
         return inputConnection
     }
 
     private inner class TerminalInputConnection : BaseInputConnection(this@TerminalView, true) {
         private val buffer =
             Editable.Factory.getInstance().newEditable("").also {
-                android.text.Selection.setSelection(it, 0)
+                Selection.setSelection(it, 0)
             }
 
         override fun getEditable() = buffer
@@ -470,7 +489,7 @@ class TerminalView(context: Context) : View(context) {
             // A control key gives the cursor back to the program: reset the IME, keep sent text.
             buffer.clear()
             removeComposingSpans(buffer)
-            android.text.Selection.setSelection(buffer, 0)
+            Selection.setSelection(buffer, 0)
             sentText = ""
             changed()
         }
@@ -481,8 +500,8 @@ class TerminalView(context: Context) : View(context) {
                 (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                     .updateSelection(
                         this@TerminalView,
-                        android.text.Selection.getSelectionStart(buffer),
-                        android.text.Selection.getSelectionEnd(buffer),
+                        Selection.getSelectionStart(buffer),
+                        Selection.getSelectionEnd(buffer),
                         getComposingSpanStart(buffer),
                         getComposingSpanEnd(buffer),
                     )
@@ -549,9 +568,9 @@ class TerminalView(context: Context) : View(context) {
                 session?.key(10, times = afterLength.coerceIn(0, 100))
             } else {
                 val start =
-                    android.text.Selection.getSelectionStart(buffer).coerceIn(0, buffer.length)
+                    Selection.getSelectionStart(buffer).coerceIn(0, buffer.length)
                 val end =
-                    android.text.Selection.getSelectionEnd(buffer).coerceIn(start, buffer.length)
+                    Selection.getSelectionEnd(buffer).coerceIn(start, buffer.length)
                 val before =
                     if (codePoints)
                         Character.offsetByCodePoints(
@@ -589,7 +608,7 @@ class TerminalView(context: Context) : View(context) {
 
         fun backspace(): Boolean {
             if (buffer.isEmpty()) return false
-            val end = android.text.Selection.getSelectionEnd(buffer).coerceAtLeast(0)
+            val end = Selection.getSelectionEnd(buffer).coerceAtLeast(0)
             if (end > 0) buffer.delete(Character.offsetByCodePoints(buffer, end, -1), end)
             changed()
             return true
@@ -653,7 +672,7 @@ class TerminalView(context: Context) : View(context) {
             }
         }
         // A dead key (an accent waiting for its letter) has no character of its own.
-        if (cp and android.view.KeyCharacterMap.COMBINING_ACCENT != 0) return true
+        if (cp and KeyCharacterMap.COMBINING_ACCENT != 0) return true
         if (cp > 0 && Character.isValidCodePoint(cp)) {
             inputConnection.finishForTerminalKey()
             if (event.isCtrlPressed && cp in 64..127) send((cp and 31).toChar().toString())
@@ -723,7 +742,7 @@ class TerminalView(context: Context) : View(context) {
             MotionEvent.ACTION_DOWN -> {
                 scroller.forceFinished(true)
                 velocity?.recycle()
-                velocity = android.view.VelocityTracker.obtain().also { it.addMovement(event) }
+                velocity = VelocityTracker.obtain().also { it.addMovement(event) }
                 touchY = event.y
                 downX = event.x
                 downY = event.y
@@ -745,7 +764,7 @@ class TerminalView(context: Context) : View(context) {
                 }
                 postDelayed(
                     longPress,
-                    android.view.ViewConfiguration.getLongPressTimeout().toLong(),
+                    ViewConfiguration.getLongPressTimeout().toLong(),
                 )
                 return true
             }
@@ -825,12 +844,12 @@ class TerminalView(context: Context) : View(context) {
     }
 
     override fun onInitializeAccessibilityNodeInfo(
-        info: android.view.accessibility.AccessibilityNodeInfo
+        info: AccessibilityNodeInfo
     ) {
         super.onInitializeAccessibilityNodeInfo(info)
         info.text = visibleText()
         info.isEditable = true
-        info.className = "android.widget.EditText"
+        info.className = "EditText"
     }
 
     fun visibleText(): String {

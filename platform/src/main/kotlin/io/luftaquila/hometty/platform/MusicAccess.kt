@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import io.luftaquila.hometty.core.CliUsageException
 
 /** Controls the player another app is running, through its media session. */
 class MusicAccess(private val context: Context) {
@@ -25,7 +26,7 @@ class MusicAccess(private val context: Context) {
             "pause" -> controller.transportControls.pause()
             "next" -> controller.transportControls.skipToNext()
             "previous" -> controller.transportControls.skipToPrevious()
-            else -> throw io.luftaquila.hometty.core.CliUsageException("music: expected play, pause, next or previous")
+            else -> throw CliUsageException("music: expected play, pause, next or previous")
         }
         return "${controller.packageName}: $action"
     }

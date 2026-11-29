@@ -1,235 +1,30 @@
 package io.luftaquila.hometty.ui.settings
 
-import android.content.Context
+import android.os.Build
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.core.*
+import io.luftaquila.hometty.core.Collections
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.choiceLabel
-import io.luftaquila.hometty.resources.message
 import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
-import io.luftaquila.hometty.ui.PlaceholderList
-import io.luftaquila.hometty.ui.Placeholders
 import io.luftaquila.hometty.ui.color
-import io.luftaquila.hometty.ui.inserting
-import io.luftaquila.hometty.ui.rememberCursorText
-
-/** A titled block of settings; [id] also selects the links shown around its rows. */
-data class SettingsGroup(val id: String, val title: Int, val keys: List<String> = emptyList())
-
-/** A settings page; pages group settings independently of their key prefixes. */
-data class SettingsSection(
-    val id: String,
-    val title: Int,
-    val summary: Int,
-    val glyph: SettingsGlyph,
-    val groups: List<SettingsGroup>,
-) {
-    val keys
-        get() = groups.flatMap { it.keys }
-}
-
-val settingsSections =
-    listOf(
-        SettingsSection(
-            "appearance",
-            TextR.string.section_display,
-            TextR.string.section_display_detail,
-            SettingsGlyph.Display,
-            listOfNotNull(
-                SettingsGroup("theme", TextR.string.group_theme_font, listOf(Settings.fontSize.key)),
-                SettingsGroup(
-                    "window",
-                    TextR.string.group_window,
-                    listOf(
-                        Settings.fullscreen.key,
-                        Settings.orientation.key,
-                        Settings.wallpaper.key,
-                        Settings.opacity.key,
-                    ),
-                ),
-                // Per-app languages are Android's own setting, from Android 13.
-                SettingsGroup("language", TextR.string.group_language).takeIf {
-                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
-                },
-                SettingsGroup("reset", TextR.string.group_reset),
-            ),
-        ),
-        SettingsSection(
-            "terminal",
-            TextR.string.section_terminal,
-            TextR.string.section_terminal_detail,
-            SettingsGlyph.Tools,
-            listOf(
-                SettingsGroup(
-                    "prompt",
-                    TextR.string.group_prompt,
-                    listOf(Settings.prompt.key, Settings.username.key, Settings.deviceName.key),
-                ),
-                SettingsGroup(
-                    "input",
-                    TextR.string.group_input,
-                    listOf(
-                        Settings.autoKeyboard.key,
-                        Settings.toolbar.key,
-                        Settings.backHistory.key,
-                        Settings.showHints.key,
-                    ),
-                ),
-                SettingsGroup(
-                    "output",
-                    TextR.string.group_output,
-                    listOf(Settings.statusLines.key, Settings.maxLines.key, Settings.clearOnLock.key),
-                ),
-                SettingsGroup(
-                    "shell",
-                    TextR.string.group_shell,
-                    listOf(
-                        Settings.shellHome.key,
-                        Settings.rootEnabled.key,
-                    ),
-                ),
-            ),
-        ),
-        // App messages, notifications and app management on one page.
-        SettingsSection(
-            "apps",
-            TextR.string.section_apps,
-            TextR.string.section_apps_detail,
-            SettingsGlyph.Apps,
-            listOf(
-                SettingsGroup(
-                    "appMessages",
-                    TextR.string.group_app_messages,
-                    listOf(Settings.showLaunches.key, Settings.showChanges.key),
-                ),
-                SettingsGroup(
-                    "viewing",
-                    TextR.string.label_notifications,
-                    listOf(
-                        Settings.notificationsEnabled.key,
-                        Settings.includeByDefault.key,
-                        Settings.notificationFormat.key,
-                        Settings.notificationTapOpen.key,
-                    ),
-                ),
-                SettingsGroup("appManage", TextR.string.group_manage, listOf(Settings.appSort.key)),
-            ),
-        ),
-        SettingsSection(
-            "tools",
-            TextR.string.section_tools,
-            TextR.string.section_tools_detail,
-            SettingsGlyph.Data,
-            listOf(
-                SettingsGroup("search", TextR.string.group_search, listOf(Settings.searchEngine.key)),
-                SettingsGroup("notes", TextR.string.label_notes),
-                SettingsGroup(
-                    "rss",
-                    TextR.string.group_rss,
-                    listOf(
-                        Settings.rssEnabled.key,
-                        Settings.rssInterval.key,
-                        Settings.rssWifiOnly.key,
-                        Settings.rssShowUpdates.key,
-                    ),
-                ),
-                SettingsGroup(
-                    "weather",
-                    TextR.string.label_weather,
-                    listOf(
-                        Settings.weatherProvider.key,
-                        Settings.units.key,
-                        Settings.weatherFormat.key,
-                        Settings.weatherInterval.key,
-                    ),
-                ),
-            ),
-        ),
-        SettingsSection(
-            "data",
-            TextR.string.section_data,
-            TextR.string.section_data_detail,
-            SettingsGlyph.History,
-            listOf(
-                SettingsGroup(
-                    "history",
-                    TextR.string.group_history,
-                    listOf(Settings.historyEnabled.key, Settings.historyLimit.key),
-                ),
-                SettingsGroup("backup", TextR.string.group_backup),
-                SettingsGroup("danger", TextR.string.settings_danger),
-            ),
-        ),
-    )
-
-/** The page for a `config CATEGORY` argument or a page id. */
-fun settingsSection(category: String): SettingsSection? =
-    settingsSections.firstOrNull { it.id == category }
-        ?: if (category == "notes") settingsSections.first { it.id == "tools" }
-        else settingsSections.firstOrNull { section ->
-            section.keys.any { it.substringBefore('.') == category }
-        }
-
-/** Backing settings with a shared editor have only one entry in the settings UI. */
-fun settingsEditorKey(key: String): String =
-    if (key == Settings.statusAppearance.key) Settings.statusLines.key else key
-
-/** Where a setting is edited: its page, or the color page for colors. */
-fun settingsRoute(settingKey: String): Route.SettingsPage {
-    val key = settingsEditorKey(settingKey)
-    return Route.SettingsPage(
-        if (Settings.byKey[key]?.kind == SettingKind.COLOR) "colors"
-        else settingsSections.first { key in it.keys }.id
-    )
-}
-
-private fun settingValue(
-    context: Context,
-    definition: SettingDefinition,
-    settings: SettingsSnapshot,
-): String {
-    val value = settings.string(definition.key)
-    return when {
-        definition.kind == SettingKind.CHOICE || definition.kind == SettingKind.BOOLEAN ->
-            context.choiceLabel(value)
-        definition.key == Settings.fontSize.key ->
-            context.getString(TextR.string.settings_font_size, value.toInt())
-        definition.key == Settings.opacity.key ->
-            context.getString(TextR.string.settings_percent, value.toInt())
-        definition.key.endsWith("Minutes") ->
-            context.getString(TextR.string.settings_minutes, value.toInt())
-        definition.key == Settings.maxLines.key ->
-            context.getString(TextR.string.settings_lines, value.toInt())
-        definition.key == Settings.historyLimit.key ->
-            context.getString(TextR.string.settings_items, value.toInt())
-        definition.key == Settings.shellHome.key && value.isBlank() ->
-            context.getString(TextR.string.settings_default_home)
-        else -> value.ifBlank { context.getString(TextR.string.label_empty) }
-    }
-}
 
 @Composable
 fun SettingsScreen(model: HomeViewModel, category: String) {
@@ -262,7 +57,7 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
         add(context.getString(TextR.string.label_manage_apps) to Route.Apps)
         add(context.getString(TextR.string.label_backup_restore) to Route.Backup)
         add(context.getString(TextR.string.settings_changed) to Route.SettingsPage("changed"))
-        io.luftaquila.hometty.core.Collections.all.forEach {
+        Collections.all.forEach {
             add(context.text(it.title) to Route.Manage(it.kind))
         }
     }
@@ -333,7 +128,7 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
                         }
                         // Aliases have their own entry beside the terminal settings.
                         if (item.id == "terminal") {
-                            val aliases = io.luftaquila.hometty.core.Collections.byKind.getValue(Kinds.ALIAS)
+                            val aliases = Collections.byKind.getValue(Kinds.ALIAS)
                             PreferenceRow(
                                 context.text(aliases.title),
                                 context.getString(TextR.string.section_aliases_detail),
@@ -580,7 +375,7 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
                 Text(
                     text.ifBlank { context.getString(TextR.string.editor_no_details) },
                     Modifier.verticalScroll(rememberScrollState()).testTag("commandResult"),
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.bodySmall,
                 )
             },
@@ -622,7 +417,7 @@ private fun GroupLinksBefore(group: String, settings: SettingsSnapshot, model: H
             }
         }
         "language" ->
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
                 AppLanguage()
         "viewing" ->
             if (!notificationAccessGranted(context))
@@ -647,7 +442,7 @@ private fun GroupLinksAfter(
     val context = LocalContext.current
     @Composable
     fun manager(kind: String) {
-        val spec = io.luftaquila.hometty.core.Collections.byKind.getValue(kind)
+        val spec = Collections.byKind.getValue(kind)
         SettingsLink(context.text(spec.title), context.text(spec.description)) {
             model.navigate(Route.Manage(kind))
         }
@@ -757,316 +552,8 @@ private fun SettingRow(
                             color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelLarge,
                             maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                }
-            },
-        )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SettingDialog(
-    definition: SettingDefinition,
-    settings: SettingsSnapshot,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit,
-) {
-    val context = LocalContext.current
-    var value by
-        rememberSaveable(definition.key) { mutableStateOf(settings.string(definition.key)) }
-    // The text field's own state, with the cursor where placeholders go.
-    var input by rememberCursorText(definition.key, value)
-    val validation =
-        runCatching { definition.validate(value) }.exceptionOrNull()?.let(context::message)
-    val slider = definition.step != null || definition.key in setOf(Settings.fontSize.key, Settings.opacity.key)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(context.text(definition.title)) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                if (definition.description.isNotBlank())
-                    Text(
-                        context.text(definition.description),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                if (definition.kind == SettingKind.COLOR) ColorSwatches(value) { value = it }
-                when {
-                    definition.kind == SettingKind.CHOICE && definition.choices.size <= 3 ->
-                        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                            definition.choices.forEachIndexed { index, choice ->
-                                SegmentedButton(
-                                    selected = value == choice,
-                                    onClick = { value = choice },
-                                    shape =
-                                        SegmentedButtonDefaults.itemShape(
-                                            index,
-                                            definition.choices.size,
-                                        ),
-                                ) {
-                                    Text(context.choiceLabel(choice))
-                                }
-                            }
-                        }
-                    definition.kind == SettingKind.CHOICE ->
-                        Column(Modifier.fillMaxWidth().selectableGroup()) {
-                            definition.choices.forEach { choice ->
-                                RadioChoice(context.choiceLabel(choice), value == choice) {
-                                    value = choice
-                                }
-                            }
-                        }
-                    slider -> {
-                        Text(
-                            settingValue(
-                                context,
-                                definition,
-                                settings.copy(values = settings.values + (definition.key to value)),
-                            ),
-                            style = MaterialTheme.typography.headlineMedium,
-                        )
-                        PreferenceSlider(
-                            value.toFloat(),
-                            // Rounded: a stop such as 10000 can come back as 9999.999.
-                            { value = kotlin.math.round(it).toInt().toString() },
-                            range = definition.min!!.toFloat()..definition.max!!.toFloat(),
-                            steps = (definition.max!! - definition.min!!) / (definition.step ?: 1) - 1,
-                        )
-                    }
-                    else ->
-                        OutlinedTextField(
-                            input,
-                            {
-                                input = it
-                                value = it.text
-                            },
-                            label = { Text(context.text(definition.title)) },
-                            modifier = Modifier.fillMaxWidth(),
-                            isError = validation != null,
-                            singleLine =
-                                definition.key !in
-                                    setOf(
-                                        Settings.notificationFormat.key,
-                                        Settings.weatherFormat.key,
-                                        Settings.statusLines.key,
-                                    ),
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    keyboardType =
-                                        if (definition.kind == SettingKind.INTEGER) KeyboardType.Number
-                                        else KeyboardType.Text
-                                ),
-                        )
-                }
-                if (validation != null) Text(validation, color = MaterialTheme.colorScheme.error)
-                PlaceholderList(Placeholders.forSetting(definition.key)) {
-                    input = input.inserting(it)
-                    value = input.text
-                }
-                if (definition.category == "appearance" && validation == null)
-                    TerminalPreview(
-                        settings.copy(values = settings.values + (definition.key to value))
-                    )
-                if (
-                    (definition.category in setOf("home", "terminal", "privacy") ||
-                        definition.key == Settings.inputColor.key) &&
-                        definition.key != Settings.statusLines.key
-                )
-                    Text(
-                        context.getString(TextR.string.settings_next_session),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                TextButton(onClick = { value = definition.default }) {
-                    Text(context.getString(TextR.string.settings_restore_default))
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(value) }, enabled = validation == null) {
-                Text(context.getString(TextR.string.label_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(context.getString(TextR.string.label_cancel)) }
-        },
-    )
-}
-
-/** The weather service; choosing OpenWeather asks for its API key right here. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun WeatherProviderDialog(model: HomeViewModel, settings: SettingsSnapshot, dismiss: () -> Unit) {
-    val context = LocalContext.current
-    val definition = Settings.weatherProvider.definition
-    var provider by rememberSaveable { mutableStateOf(settings[Settings.weatherProvider]) }
-    // Not saveable: the key stays out of the saved instance state.
-    val key = remember { androidx.compose.foundation.text.input.TextFieldState(model.weatherKey()) }
-    val openWeather = provider == "openweather"
-    AlertDialog(
-        onDismissRequest = dismiss,
-        title = { Text(context.text(definition.title)) },
-        text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Column(Modifier.fillMaxWidth().selectableGroup()) {
-                    definition.choices.forEach { choice ->
-                        RadioChoice(
-                            context.choiceLabel(choice),
-                            provider == choice,
-                            Modifier.testTag("weatherProvider:$choice"),
-                        ) {
-                            provider = choice
-                        }
-                    }
-                }
-                if (openWeather) {
-                    OutlinedSecureTextField(
-                        key,
-                        Modifier.fillMaxWidth().testTag("weatherKey"),
-                        label = { Text(context.getString(TextR.string.label_openweather_api_key)) },
-                    )
-                    TextButton(
-                        onClick = { model.device.open("https://home.openweathermap.org/api_keys") },
-                        Modifier.testTag("openWeatherSite"),
-                    ) {
-                        Text(context.getString(TextR.string.label_get_weather_key))
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            // OpenWeather without a key would only fail later.
-            TextButton(
-                onClick = { model.saveWeatherProvider(provider, key.text.toString(), dismiss) },
-                enabled = !openWeather || key.text.isNotBlank(),
-            ) {
-                Text(context.getString(TextR.string.label_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = dismiss) { Text(context.getString(TextR.string.label_cancel)) }
-        },
-    )
-}
-
-@Composable
-fun ColorSwatches(value: String, select: (String) -> Unit) {
-    val swatches =
-        listOf(
-            "#282A36",
-            "#F8F8F2",
-            "#50FA7B",
-            "#BD93F9",
-            "#FF79C6",
-            "#8BE9FD",
-            "#FF5555",
-            "#F1FA8C",
-            "#000000",
-            "#FFFFFF",
-            "#00FF00",
-            "#FFB86C",
-        )
-    Column {
-        swatches.chunked(4).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                row.forEach { hex ->
-                    Box(
-                        Modifier.size(48.dp)
-                            .selectable(
-                                value.equals(hex, true),
-                                role = Role.RadioButton,
-                                onClick = { select(hex) },
-                            )
-                            .semantics { contentDescription = hex },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Surface(
-                            Modifier.size(32.dp),
-                            shape = RoundedCornerShape(12.dp),
-                            color = color(hex),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-                        ) {
-                            if (value.equals(hex, true))
-                                Box(contentAlignment = Alignment.Center) {
-                                    SettingsIcon(
-                                        SettingsGlyph.Check,
-                                        tint =
-                                            readable(
-                                                androidx.compose.ui.graphics.Color.White,
-                                                color(hex),
-                                            ),
-                                    )
-                                }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** One radio option of a dialog list; the whole row is tappable. */
-@Composable
-private fun RadioChoice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Row(
-        modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RadioButton(selected = selected, onClick = null)
-        Text(label, Modifier.weight(1f))
-    }
-}
-
-/** The app's language, kept by Android (per-app language) rather than in the settings. */
-@androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
-@Composable
-private fun AppLanguage() {
-    val context = LocalContext.current
-    val manager = remember { context.getSystemService(android.app.LocaleManager::class.java) }
-    // Empty: follow the system. The names stay in their own language, as Android shows them.
-    val choices =
-        listOf(
-            "" to context.getString(TextR.string.language_system_default),
-            "en" to "English",
-            "ko" to "한국어",
-        )
-    val current = manager.applicationLocales.toLanguageTags().substringBefore('-')
-    var choosing by remember { mutableStateOf(false) }
-    SettingsLink(
-        context.getString(TextR.string.label_app_language),
-        choices.firstOrNull { it.first == current }?.second ?: choices.first().second,
-    ) {
-        choosing = true
-    }
-    if (choosing)
-        AlertDialog(
-            onDismissRequest = { choosing = false },
-            title = { Text(context.getString(TextR.string.label_app_language)) },
-            text = {
-                Column(Modifier.fillMaxWidth().selectableGroup()) {
-                    choices.forEach { (tag, label) ->
-                        RadioChoice(label, tag == current, Modifier.testTag("appLanguage:$tag")) {
-                            choosing = false
-                            // Android recreates the screens in the new language.
-                            manager.applicationLocales = android.os.LocaleList.forLanguageTags(tag)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { choosing = false }) {
-                    Text(context.getString(TextR.string.label_cancel))
                 }
             },
         )

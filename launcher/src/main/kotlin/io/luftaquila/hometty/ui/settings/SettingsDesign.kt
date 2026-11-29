@@ -1,10 +1,12 @@
 package io.luftaquila.hometty.ui.settings
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -27,13 +29,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import io.luftaquila.hometty.core.*
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
 import io.luftaquila.hometty.core.Themes
-import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.resources.R as TextR
+import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.ui.color
 import kotlin.math.max
 import kotlin.math.min
@@ -295,9 +299,9 @@ fun PreferenceRow(
                         style =
                             MaterialTheme.typography.bodyMedium.copy(
                                 lineBreak =
-                                    androidx.compose.ui.text.style.LineBreak.Paragraph.copy(
+                                    LineBreak.Paragraph.copy(
                                         wordBreak =
-                                            androidx.compose.ui.text.style.LineBreak.WordBreak.Phrase
+                                            LineBreak.WordBreak.Phrase
                                     )
                             ),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -479,6 +483,62 @@ fun PreferenceSlider(
                 SettingsGlyph.Plus,
                 Modifier.size(18.dp).clearDescription(stringResource(TextR.string.label_increase)),
             )
+        }
+    }
+}
+
+@Composable
+fun ColorSwatches(value: String, select: (String) -> Unit) {
+    val swatches =
+        listOf(
+            "#282A36",
+            "#F8F8F2",
+            "#50FA7B",
+            "#BD93F9",
+            "#FF79C6",
+            "#8BE9FD",
+            "#FF5555",
+            "#F1FA8C",
+            "#000000",
+            "#FFFFFF",
+            "#00FF00",
+            "#FFB86C",
+        )
+    Column {
+        swatches.chunked(4).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                row.forEach { hex ->
+                    Box(
+                        Modifier.size(48.dp)
+                            .selectable(
+                                value.equals(hex, true),
+                                role = Role.RadioButton,
+                                onClick = { select(hex) },
+                            )
+                            .semantics { contentDescription = hex },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Surface(
+                            Modifier.size(32.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = color(hex),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        ) {
+                            if (value.equals(hex, true))
+                                Box(contentAlignment = Alignment.Center) {
+                                    SettingsIcon(
+                                        SettingsGlyph.Check,
+                                        tint =
+                                            readable(
+                                                Color.White,
+                                                color(hex),
+                                            ),
+                                    )
+                                }
+                        }
+                    }
+                }
+            }
         }
     }
 }

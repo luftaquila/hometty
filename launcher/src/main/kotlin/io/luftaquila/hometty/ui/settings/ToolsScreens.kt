@@ -8,19 +8,22 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.luftaquila.hometty.BuildConfig
 import io.luftaquila.hometty.Route
+import io.luftaquila.hometty.core.Collections
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
-import io.luftaquila.hometty.core.Kinds
+import java.time.LocalDate
 
 @Composable
 fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
-    val textContext = androidx.compose.ui.platform.LocalContext.current
+    val textContext = LocalContext.current
     val create =
         rememberLauncherForActivityResult(
             ActivityResultContracts.CreateDocument("application/zip")
@@ -48,7 +51,7 @@ fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
                 textContext.getString(TextR.string.backup_export_detail),
                 SettingsGlyph.Data,
             ) {
-                create.launch("hometty-backup-${java.time.LocalDate.now()}.zip")
+                create.launch("hometty-backup-${LocalDate.now()}.zip")
             }
             SettingsLink(
                 textContext.getString(TextR.string.label_import_backup),
@@ -83,7 +86,7 @@ fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
                             .entries
                             .joinToString("\n") { item ->
                                 val title =
-                                    io.luftaquila.hometty.core.Collections.byKind[item.key]
+                                    Collections.byKind[item.key]
                                         ?.title
                                         ?.let(textContext::text)
                                         ?: textContext.getString(
@@ -111,7 +114,7 @@ fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
 
 @Composable
 fun AboutScreen(model: HomeViewModel) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     Column(Modifier.fillMaxSize()) {
         Header(context.getString(TextR.string.label_about), model::back)
         LazyColumn(contentPadding = PaddingValues(bottom = 32.dp)) {

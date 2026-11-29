@@ -28,6 +28,7 @@ import io.luftaquila.hometty.resources.choiceLabel
 import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
 import io.luftaquila.hometty.ui.TerminalFonts
+import io.luftaquila.hometty.ui.rememberTerminalFontFamily
 import io.luftaquila.hometty.ui.color
 
 @Composable
@@ -164,8 +165,7 @@ fun promptPreview(settings: SettingsSnapshot) =
 @Composable
 fun TerminalPreview(settings: SettingsSnapshot, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val typeface = TerminalFonts.typeface(context, settings[Settings.font])
-    val family = remember(typeface) { FontFamily(typeface) }
+    val family = rememberTerminalFontFamily(settings[Settings.font])
     val size = settings[Settings.fontSize].sp
     Column(
         modifier

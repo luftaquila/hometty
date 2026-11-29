@@ -31,6 +31,7 @@ import io.luftaquila.hometty.resources.choiceLabel
 import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
 import io.luftaquila.hometty.ui.TerminalFonts
+import io.luftaquila.hometty.ui.rememberTerminalFontFamily
 
 /** Font and text size, previewed before saving; the slider stays above the preview. */
 @Composable
@@ -106,8 +107,7 @@ fun FontScreen(model: HomeViewModel, fonts: FontViewModel) {
 @Composable
 private fun FontItem(id: String, selected: Boolean, onClick: () -> Unit) {
     val context = LocalContext.current
-    val typeface = TerminalFonts.typeface(context, id)
-    val family = remember(typeface) { FontFamily(typeface) }
+    val family = rememberTerminalFontFamily(id)
     Row(
         Modifier.fillMaxWidth()
             .padding(horizontal = 12.dp, vertical = 2.dp)
