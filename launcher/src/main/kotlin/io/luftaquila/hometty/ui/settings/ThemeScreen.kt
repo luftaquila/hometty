@@ -35,7 +35,6 @@ fun ThemeScreen(model: HomeViewModel) {
     val context = LocalContext.current
     val settings by model.settings.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf(Themes.selected(settings)) }
-    var sampleSwitch by rememberSaveable { mutableStateOf(true) }
     val changes = selected?.let(Themes::values).orEmpty()
     val draft = settings.copy(values = settings.values + changes)
     LaunchedEffect(changes) { model.appearancePreview.value = changes }
@@ -50,18 +49,6 @@ fun ThemeScreen(model: HomeViewModel) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TerminalPreview(draft, Modifier.padding(horizontal = 20.dp))
-                SectionLabel(context.getString(TextR.string.theme_sample_title))
-                Surface(
-                    Modifier.padding(horizontal = 20.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                ) {
-                    TogglePreference(
-                        context.getString(TextR.string.theme_sample_switch),
-                        sampleSwitch,
-                        { sampleSwitch = it },
-                    )
-                }
                 SectionLabel(context.getString(TextR.string.label_theme_presets))
             }
             items(Themes.presets.keys.toList().chunked(2)) { row ->

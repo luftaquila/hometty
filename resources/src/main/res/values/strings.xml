@@ -230,8 +230,6 @@
   <string name="theme_custom">"Custom colors"</string>
   <string name="theme_preview">"Theme preview"</string>
   <string name="theme_preview_hint">"Preview colors. Save to apply, or cancel to keep your current theme."</string>
-  <string name="theme_sample_title">"Settings preview"</string>
-  <string name="theme_sample_switch">"Example switch"</string>
   <string name="settings_color_customization">"Custom colors"</string>
   <string name="settings_next_session">"Takes effect in a new terminal session."</string>
   <string name="settings_enable_first">"Enable %1$s to use this setting."</string>

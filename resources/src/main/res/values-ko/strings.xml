@@ -227,8 +227,6 @@
   <string name="theme_custom">"사용자 지정 색상"</string>
   <string name="theme_preview">"테마 미리보기"</string>
   <string name="theme_preview_hint">"색상을 미리 봅니다. 저장하면 적용되고 취소하면 현재 테마를 유지합니다."</string>
-  <string name="theme_sample_title">"설정 미리보기"</string>
-  <string name="theme_sample_switch">"스위치 예시"</string>
   <string name="settings_color_customization">"색상 직접 조정"</string>
   <string name="settings_next_session">"새 터미널 세션부터 적용됩니다."</string>
   <string name="settings_enable_first">"이 설정을 사용하려면 %1$s 기능을 켜세요."</string>
