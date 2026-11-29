@@ -159,11 +159,12 @@ class StatusLinesTest : LauncherTest() {
         // The caret starts at the end: the second source line is selected.
         compose.onNodeWithTag("statusStyleTarget").performScrollTo().performClick()
         compose.onNodeWithTag("statusStyleTarget:line").performClick()
-        compose.onNodeWithTag("statusTextColor").performScrollTo().performTextReplacement("#8BE9FD")
         compose.onNodeWithTag("statusAlignment").performScrollTo().performClick()
         compose.onNodeWithTag("statusAlignment:right").performClick()
         compose.onNodeWithTag("statusOverflow").performScrollTo().performClick()
         compose.onNodeWithTag("statusOverflow:wrap").performClick()
+        // Typed last: closing a menu refocuses the field, and its keyboard moves the layout.
+        compose.onNodeWithTag("statusTextColor").performScrollTo().performTextReplacement("#8BE9FD")
         compose.onNodeWithTag("statusSave").performClick()
         compose.waitUntil(5000) { compose.onAllNodesWithTag("statusFormat").fetchSemanticsNodes().isEmpty() }
         val saved = io.luftaquila.hometty.core.StatusAppearance.decode(storage.snapshot().string("terminal.statusAppearance"))
