@@ -104,7 +104,7 @@ internal class StatusTemplate private constructor(
             return StatusTemplate(body, references, controls)
         }
         private fun sequence(stops: Set<String>, depth: Int): List<Node> {
-            if (depth > 32) fail("Block nesting exceeds 32")
+            if (depth > 32) fail("block nesting exceeds 32")
             val result = mutableListOf<Node>()
             closing = null
             while (offset < format.length) {
@@ -123,7 +123,7 @@ internal class StatusTemplate private constructor(
                 val start = offset
                 val end = tokenEnd(start)
                 if (end == null) {
-                    if (format.startsWith("{if ", start) || format.startsWith("{color:", start)) fail("Unclosed format command")
+                    if (format.startsWith("{if ", start) || format.startsWith("{color:", start)) fail("unclosed format command")
                     result += Node.Text("{", line); offset++; continue
                 }
                 val raw = format.substring(start, end + 1)
@@ -132,7 +132,7 @@ internal class StatusTemplate private constructor(
                 line += raw.count { it == '\n' }
                 if (command in stops) { controls += tokenLine; closing = command; return result }
                 when {
-                    command == "else" || command == "end" || command == "/color" -> fail("Unexpected {$command}", tokenLine)
+                    command == "else" || command == "end" || command == "/color" -> fail("unexpected {$command}", tokenLine)
                     command == "if" || command.startsWith("if ") -> {
                         controls += tokenLine
                         val condition = try { StatusExpression.parse(command.removePrefix("if").trim()) }
@@ -140,15 +140,15 @@ internal class StatusTemplate private constructor(
                         references += condition.references
                         val yes = sequence(setOf("else", "end"), depth + 1)
                         val no = if (closing == "else") sequence(setOf("end"), depth + 1) else emptyList()
-                        if (closing != "end") fail("Missing {end}", tokenLine)
+                        if (closing != "end") fail("missing {end}", tokenLine)
                         result += Node.If(condition.expression, yes, no)
                     }
                     command.startsWith("color:") -> {
                         controls += tokenLine
                         val color = command.substringAfter(':')
-                        if (!color.matches(colorPattern)) fail("Expected #RRGGBB or #RRGGBBAA", tokenLine)
+                        if (!color.matches(colorPattern)) fail("expected #RRGGBB or #RRGGBBAA", tokenLine)
                         val body = sequence(setOf("/color"), depth + 1)
-                        if (closing != "/color") fail("Missing {/color}", tokenLine)
+                        if (closing != "/color") fail("missing {/color}", tokenLine)
                         result += Node.Color(color, body)
                     }
                     command == "right" -> result += Node.Right(tokenLine)

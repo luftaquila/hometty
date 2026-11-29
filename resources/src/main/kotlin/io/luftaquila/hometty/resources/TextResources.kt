@@ -168,7 +168,7 @@ object TextResources {
             "label_collection_notification_rule_desc" to R.string.label_collection_notification_rule_desc,
             "label_collection_note_desc" to R.string.label_collection_note_desc,
             "label_collection_rss_desc" to R.string.label_collection_rss_desc,
-            "message_set_weather_key" to R.string.message_set_weather_key,
+            "message_no_weather_key" to R.string.message_no_weather_key,
             "message_pattern_too_long" to R.string.message_pattern_too_long,
             "message_pattern_too_complex" to R.string.message_pattern_too_complex,
             "message_alias_too_long" to R.string.message_alias_too_long,
@@ -221,10 +221,10 @@ object TextResources {
             "label_web_search" to R.string.label_web_search,
             "message_alias_name_invalid_or_reserved" to
                 R.string.message_alias_name_invalid_or_reserved,
-            "message_command_required" to R.string.message_command_required,
+            "message_no_command" to R.string.message_no_command,
             "message_note_text_required" to R.string.message_note_text_required,
             "message_package_required" to R.string.message_package_required,
-            "message_unlock_note_first" to R.string.message_unlock_note_first,
+            "message_note_locked" to R.string.message_note_locked,
         )
 }
 

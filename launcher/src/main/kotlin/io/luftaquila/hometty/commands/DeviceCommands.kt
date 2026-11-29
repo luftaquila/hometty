@@ -4,7 +4,6 @@ import android.provider.Settings as AndroidSettings
 import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.platform.DeviceAccess
-import io.luftaquila.hometty.resources.R as TextR
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -34,7 +33,7 @@ constructor(
                         it.toLongOrNull() ?: throw CliUsageException("vibrate: expected 1-5000 milliseconds")
                     } ?: 100
                 device.get().vibrate(milliseconds)
-                out(string(TextR.string.message_vibrated))
+                out("vibrated: $milliseconds ms")
             },
             command(Commands.location) { out(device.get().location()) },
             command(Commands.status) {

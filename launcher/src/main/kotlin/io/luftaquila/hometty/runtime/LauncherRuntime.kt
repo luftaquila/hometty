@@ -89,7 +89,7 @@ constructor(
                     notices.print(
                         context.getString(
                             TextR.string
-                                .message_damaged_settings_were_recovered_original_file_preserved_privately
+                                .message_settings_recovered
                         )
                     )
             }

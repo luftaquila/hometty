@@ -56,7 +56,7 @@ class NetworkData(
     /** The body of [url] (4 MiB at most) and the charset its response names, if any. */
     private suspend fun download(url: String): Pair<ByteArray, java.nio.charset.Charset?> {
         val request = Request.Builder().url(url).build()
-        require(request.url.isHttps) { "Use an HTTPS URL" }
+        require(request.url.isHttps) { "not an https URL" }
         val response =
             suspendCancellableCoroutine<Response> { continuation ->
                 val call = client.newCall(request)
@@ -81,9 +81,9 @@ class NetworkData(
         return withContext(Dispatchers.IO) {
             response.use {
                 check(it.isSuccessful) { "HTTP ${it.code}" }
-                require(it.request.url.isHttps) { "HTTPS redirect required" }
+                require(it.request.url.isHttps) { "redirect left https" }
                 val body = requireNotNull(it.body)
-                require(body.contentLength() <= 4 * 1024 * 1024) { "Response too large" }
+                require(body.contentLength() <= 4 * 1024 * 1024) { "response too large" }
                 val source = body.source()
                 val sink = okio.Buffer()
                 var count = 0L
@@ -91,7 +91,7 @@ class NetworkData(
                     val n = source.read(sink, 8192)
                     if (n < 0) break
                     count += n
-                    require(count <= 4 * 1024 * 1024) { "Response too large" }
+                    require(count <= 4 * 1024 * 1024) { "response too large" }
                 }
                 sink.readByteArray() to body.contentType()?.charset()
             }
@@ -100,7 +100,7 @@ class NetworkData(
 
     /** Fetches [entry] and saves it through [record]. */
     suspend fun feed(entry: Entry, announce: Boolean = true): String {
-        val url = requireNotNull(entry.fields["url"]) { "Feed URL missing" }
+        val url = requireNotNull(entry.fields["url"]) { "no feed URL" }
         val (body, charset) = download(url)
         // Parsing a big feed takes a while: not on the caller's (often the main) thread.
         val items = withContext(Dispatchers.Default) { render(entry, body, charset, url) }
@@ -161,7 +161,7 @@ class NetworkData(
      */
     suspend fun record(entry: Entry, items: List<String>, announce: Boolean = true): String {
         val bounded = items.take(50)
-        val text = bounded.joinToString("\n\n").ifEmpty { "No matching entries" }
+        val text = bounded.joinToString("\n\n").ifEmpty { "no matching entries" }
         val shown = state.getState(StateNames.feedShown(entry.id))
         val known = shown.orEmpty().split(',').filter { it.isNotEmpty() }.toMutableSet()
         val fresh = bounded.filter { known.add(itemId(it)) }
@@ -232,7 +232,7 @@ class NetworkData(
     private suspend fun openWeather(latitude: Double, longitude: Double, units: String): Triple<String, String, String> {
         val key =
             secrets.get("weatherKey")?.takeIf { it.isNotBlank() }
-                ?: throw UserMessage("message_set_weather_key")
+                ?: throw UserMessage("message_no_weather_key")
         val lat = latitude.toString()
         val lon = longitude.toString()
         val url =

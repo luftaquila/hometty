@@ -18,7 +18,7 @@ class LauncherCommands @Inject constructor(private val store: SettingsStore) : C
             command(Commands.theme) {
                 if (action == "set") {
                     store.update(Themes.values(operand()))
-                    out("Theme: ${operand()}")
+                    out("theme: ${operand()}")
                 } else out(Themes.presets.keys.joinToString("\n"))
             },
             command(Commands.help) {
@@ -41,18 +41,23 @@ class LauncherCommands @Inject constructor(private val store: SettingsStore) : C
             "set" -> {
                 val key = known(operand(0))
                 val value = operands.drop(1).joinToString(" ")
-                when (key) {
-                    // A preset sets the colors too, as `theme set` does.
-                    Settings.theme.key -> store.update(Themes.values(value))
-                    // Only importing or removing a font file sets it.
-                    Settings.customFont.key -> throw CliUsageException("config: $key is set by the font screen")
-                    else -> store.set(key, value)
+                // A value that does not validate prints as `config: KEY: problem`.
+                about(key) {
+                    when (key) {
+                        // A preset sets the colors too, as `theme set` does.
+                        Settings.theme.key -> store.update(Themes.values(value))
+                        // Only importing or removing a font file sets it.
+                        Settings.customFont.key -> throw CliUsageException("config: $key is set by the font screen")
+                        else -> store.set(key, value)
+                    }
                 }
                 out("$key = ${store.snapshot().string(key)}")
             }
             "reset" -> {
-                store.reset(known(operand()))
-                out("Reset ${operand()}")
+                // The value it went back to, as set prints it.
+                val key = known(operand())
+                store.reset(key)
+                out("$key = ${store.snapshot().string(key)}")
             }
             else -> {
                 val category = operands.firstOrNull()

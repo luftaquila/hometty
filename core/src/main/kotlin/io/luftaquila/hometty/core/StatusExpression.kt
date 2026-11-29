@@ -87,17 +87,17 @@ internal object StatusExpression {
                     val ch = source[offset++]
                     if (ch == c) return Token(text.toString(), true)
                     if (ch == '\\') {
-                        if (offset == source.length) fail("Unclosed string")
+                        if (offset == source.length) fail("unclosed string")
                         text.append(when (val escaped = source[offset++]) {
                             'n' -> '\n'; 'r' -> '\r'; 't' -> '\t'; else -> escaped
                         })
                     } else text.append(ch)
                 }
-                fail("Unclosed string")
+                fail("unclosed string")
             }
             if (c.isDigit() || c == '.') {
                 val match = Regex("""(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?""").find(source, start)
-                if (match == null || match.range.first != start) fail("Expected a number")
+                if (match == null || match.range.first != start) fail("expected a number")
                 offset = match.range.last + 1
                 return Token(match.value)
             }
@@ -108,17 +108,17 @@ internal object StatusExpression {
             val pair = source.substring(start, minOf(start + 2, source.length))
             if (pair in setOf("&&", "||", "==", "!=", "<=", ">=")) { offset = start + 2; return Token(pair) }
             if (c in "()+-*/%!,<>") return Token(c.toString())
-            fail("Unexpected '$c'")
+            fail("unexpected '$c'")
         }
         private fun take(): Token = token.also { token = next() }
-        private fun expect(text: String) { if (token.literal || token.text != text) fail("Expected '$text'"); take() }
+        private fun expect(text: String) { if (token.literal || token.text != text) fail("expected '$text'"); take() }
         fun parse(): Parsed {
             val expr = expression(1, 0)
-            if (token.text.isNotEmpty() || token.literal) fail("Unexpected '${token.text}'")
+            if (token.text.isNotEmpty() || token.literal) fail("unexpected '${token.text}'")
             return Parsed(expr, references)
         }
         private fun expression(minimum: Int, depth: Int): Expr {
-            if (depth > 32 || ++nodes > 256) fail("Expression is too complex")
+            if (depth > 32 || ++nodes > 256) fail("expression is too complex")
             var left = atom(depth + 1)
             while (!token.literal) {
                 val priority = precedence[token.text] ?: break
@@ -129,7 +129,7 @@ internal object StatusExpression {
             return left
         }
         private fun atom(depth: Int): Expr {
-            if (depth > 32) fail("Expression nesting exceeds 32")
+            if (depth > 32) fail("expression nesting exceeds 32")
             if (!token.literal && token.text in setOf("!", "-", "+")) return Unary(take().text, atom(depth + 1))
             if (!token.literal && token.text == "(") {
                 take(); val result = expression(1, depth + 1); expect(")"); return result
@@ -137,13 +137,13 @@ internal object StatusExpression {
             val item = take()
             if (item.literal) return Literal(item.text)
             if (item.text in setOf("true", "false", "null")) return Literal(when (item.text) { "true" -> true; "false" -> false; else -> null })
-            item.text.toDoubleOrNull()?.let { if (!it.isFinite()) fail("Number must be finite"); return Literal(it) }
-            if (item.text.isEmpty() || !(item.text.first().isLetter() || item.text.first() == '_')) fail("Expected a value")
+            item.text.toDoubleOrNull()?.let { if (!it.isFinite()) fail("number must be finite"); return Literal(it) }
+            if (item.text.isEmpty() || !(item.text.first().isLetter() || item.text.first() == '_')) fail("expected a value")
             if (!token.literal && token.text == "(") {
                 val count = when (item.text) {
                     "exists", "empty" -> 1
                     "contains", "startsWith", "endsWith" -> 2
-                    else -> fail("Unknown function '${item.text}'")
+                    else -> fail("unknown function '${item.text}'")
                 }
                 take()
                 val args = List(count) { index -> if (index > 0) expect(","); expression(1, depth + 1) }

@@ -86,15 +86,14 @@ object Cli {
         var chooseAction = true
         var optionMode = true
         val supported = (spec.forms.flatMap { it.options } + help + version).distinctBy { it.name }
-        fun fail(message: String): Nothing =
-            throw CliUsageException("$name: $message\nTry '$name --help'.")
+        fun fail(message: String): Nothing = throw CliUsageException("$name: $message")
         var i = 1
         fun save(option: CliOption, attached: String?) {
             val value =
                 if (option.value != null)
                     attached
                         ?: argv.getOrNull(++i)
-                        ?: fail("--${option.name} requires ${option.value}")
+                        ?: fail("--${option.name}: missing ${option.value}")
                 else {
                     if (attached != null) fail("--${option.name} takes no value")
                     "true"
@@ -139,7 +138,7 @@ object Cli {
             }
             i++
         }
-        val form = spec.forms.find { it.action == action } ?: fail("subcommand required")
+        val form = spec.forms.find { it.action == action } ?: fail("missing subcommand")
         if ("help" !in options && "version" !in options) {
             val allowed = form.options.map { it.name }.toSet()
             options.keys
@@ -149,7 +148,7 @@ object Cli {
                 fail("expected ${form.operands.ifEmpty { "no operands" }}")
             options["limit"]?.let {
                 if (it.toIntOrNull()?.let { n -> n in 1..10000 } != true)
-                    fail("--limit must be 1..10000")
+                    fail("--limit not in 1..10000")
             }
             for (option in form.options.filter { it.choices.isNotEmpty() }) {
                 val value = options[option.name] ?: continue

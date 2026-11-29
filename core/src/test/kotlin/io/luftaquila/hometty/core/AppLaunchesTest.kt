@@ -25,7 +25,7 @@ class AppLaunchesTest {
     @Test
     fun tableAlignsCountsAndShares() {
         assertEquals(
-            "150   50%  Chrome\n" + " 49   16%  Maps\n" + "  1  <1%  Clock",
+            "150   50%  Chrome\n" + " 49   16%  Maps\n" + "  1   <1%  Clock",
             AppLaunches.table(listOf("Chrome" to 150, "Maps" to 49, "Clock" to 1), 300),
         )
     }

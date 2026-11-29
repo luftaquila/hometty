@@ -862,7 +862,7 @@ class LauncherIntegrationTest {
         val message = context.getString(TextR.string.message_weather_off)
         withTimeout(5000) { session.atPrompt.first { it } }
         session.write("weather > \$HOMETTY_DATA/weather.txt 2>&1\n")
-        waitFor("the weather-off message", session) { result.exists() && message in result.readText() }
+        waitFor("the weather-off message", session) { result.exists() && "weather: $message" in result.readText() }
     }
 
     @Test
@@ -1540,7 +1540,7 @@ class LauncherIntegrationTest {
             session.write("search hidden 2> \"\$HOMETTY_DATA/hidden-error\"; echo \$? > \"\$HOMETTY_DATA/hidden-code\"\n")
             waitFor("hidden-code", session) { code.exists() && code.length() > 0 }
             assertEquals("1", code.readText().trim())
-            assertTrue(error.readText(), error.readText().contains(context.getString(TextR.string.message_open_launcher_first)))
+            assertTrue(error.readText(), error.readText().contains(context.getString(TextR.string.message_launcher_not_open)))
         } finally {
             compose.runOnUiThread { model.device.shown = true }
             code.delete()

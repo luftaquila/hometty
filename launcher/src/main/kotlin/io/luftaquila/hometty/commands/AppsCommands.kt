@@ -38,7 +38,7 @@ constructor(
             },
             command(Commands.search) {
                 val query = text
-                if (query.isBlank()) throw CliUsageException("search: enter a query")
+                if (query.isBlank()) throw CliUsageException("search: no query")
                 val encoded = Uri.encode(query)
                 device
                     .get()

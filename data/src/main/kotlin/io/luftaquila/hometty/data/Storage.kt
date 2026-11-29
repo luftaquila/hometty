@@ -157,7 +157,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
     override suspend fun update(values: Map<String, String>): Unit =
         mutex.withLock {
             values.forEach { (key, value) ->
-                requireNotNull(Settings.byKey[key]) { "Unknown setting: $key" }.validate(value)
+                requireNotNull(Settings.byKey[key]) { "unknown setting $key" }.validate(value)
                 if (key == Settings.shellHome.key)
                     requireMessage(usableHomeFolder(value), "error_home_folder", value)
             }
@@ -202,7 +202,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
         previous: Entry?,
     ): Entry {
         Collections.validate(kind, name, fields)
-        require(fields.values.all { it.length <= 262144 }) { "Value too large" }
+        require(fields.values.all { it.length <= 262144 }) { "value too large" }
         val entry =
             Entry(
                 previous?.id ?: UUID.randomUUID().toString(),
@@ -227,7 +227,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
 
     override suspend fun remove(kind: String, name: String): Unit =
         mutex.withLock {
-            val entry = requireNotNull(find(kind, name)) { "Not found: $name" }
+            val entry = requireNotNull(find(kind, name)) { "$name: not found" }
             Collections.validateRemoval(entry)
             dao.remove(entry.id)
         }

@@ -48,14 +48,17 @@ constructor(
                 "-V" -> listOf("help", "--version") + argv.drop(1)
                 else -> argv
             }
+        val name = normalized.first()
         return flow {
                 try {
-                    require(Shell.render(normalized).length <= 32768) { "Command too long" }
+                    require(Shell.render(normalized).length <= 32768) { "hometty: command too long" }
                     dispatch(normalized)
                     emit(CommandEvent.Finished(0))
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    emit(CommandEvent.Output(texts.message(e), true))
+                    // Usage errors name their command (and subcommand) themselves.
+                    val message = texts.message(e)
+                    emit(CommandEvent.Output(if (e is CliUsageException) message else named(name, message), true))
                     emit(
                         CommandEvent.Finished(
                             when (e) {
@@ -80,7 +83,7 @@ constructor(
             invocation.has("version") -> call.out("hometty ${BuildConfig.VERSION_NAME}")
             invocation.has("gui") -> {
                 require(invocation.operands.isEmpty()) { "--gui does not take operands" }
-                call.navigate(command.gui ?: error("GUI unavailable"))
+                call.navigate(command.gui ?: error("--gui not available"))
             }
             else -> command.run(call)
         }
@@ -109,4 +112,11 @@ constructor(
         if (settings.snapshot()[Settings.showLaunches])
             emit(CommandEvent.Output("→ ${app.label} (${app.packageName})"))
     }
+
+    /**
+     * [message] as the shell prints errors, `command: problem`, unless it names its command
+     * already, or hometty for errors about hometty itself.
+     */
+    private fun named(command: String, message: String): String =
+        if (message.startsWith("$command:") || message.startsWith("hometty:")) message else "$command: $message"
 }

@@ -43,7 +43,7 @@ constructor(
             command(Commands.weather, gui = Route.SettingsPage("weather")) {
                 if (action == "key") {
                     secrets.get().set("weatherKey", operand())
-                    out("Weather key saved")
+                    out("weather: key saved")
                 } else {
                     require(settings[Settings.weatherProvider] != "off") {
                         string(TextR.string.message_weather_off)
@@ -58,7 +58,7 @@ constructor(
 
     private suspend fun CommandCall.note() =
         requireNotNull(entries.find("note", operand())) {
-            string(TextR.string.message_note_not_found)
+            string(TextR.string.message_note_not_found, operand())
         }
 
     private suspend fun CommandCall.notes() {
@@ -84,15 +84,16 @@ constructor(
                         number++
                     }
                 }
-                out("Note $number")
+                // Only the ID, so a script can keep it: id=$(notes add -- TEXT)
+                out(number)
             }
             "set" -> {
                 val note = note()
                 require(note.fields["locked"] != "true") {
-                    string(TextR.string.message_unlock_note_first)
+                    string(TextR.string.message_note_locked, note.name)
                 }
                 entries.put("note", note.name, note.fields + ("text" to operands.drop(1).joinToString(" ")))
-                out(string(TextR.string.message_saved))
+                out("${note.name}: saved")
             }
             "lock",
             "unlock" -> {
@@ -101,12 +102,14 @@ constructor(
                 out("${note.name}: $action")
             }
             "copy" -> {
-                device.get().copy(note().fields["text"].orEmpty())
-                out(string(TextR.string.message_copied))
+                val note = note()
+                device.get().copy(note.fields["text"].orEmpty())
+                out("${note.name}: copied")
             }
             "rm" -> {
-                entries.remove("note", operand())
-                out(string(TextR.string.message_removed))
+                val note = note()
+                entries.remove("note", note.name)
+                out("${note.name}: removed")
             }
             else -> usage()
         }
@@ -114,7 +117,7 @@ constructor(
 
     private suspend fun CommandCall.feed() =
         requireNotNull(entries.find("rss", operand())) {
-            string(TextR.string.message_feed_not_found)
+            string(TextR.string.message_feed_not_found, operand())
         }
 
     private suspend fun CommandCall.rss() {
@@ -123,21 +126,26 @@ constructor(
             // Adds the feed, or replaces the URL of one with that name.
             "add" -> {
                 // Saving checks for an https URL (Collections.validate).
-                entries.modify("rss", operand()) { it + ("url" to operand(1)) }
-                out("Saved ${operand()}")
+                val feed = entries.modify("rss", operand()) { it + ("url" to operand(1)) }
+                // As rss list prints it.
+                out("${feed.name}: ${feed.fields["url"]}")
             }
             "rm" -> {
-                entries.remove("rss", operand())
-                out(string(TextR.string.message_removed))
+                val feed = feed()
+                entries.remove("rss", feed.name)
+                out("${feed.name}: removed")
             }
             "show" -> {
                 val feed = feed()
                 // The command prints the feed itself, so new items are not announced again.
-                out(state.getState(StateNames.feedText(feed.id)) ?: network.get().feed(feed, announce = false))
+                out(
+                    state.getState(StateNames.feedText(feed.id))
+                        ?: about(feed.name) { network.get().feed(feed, announce = false) }
+                )
             }
             "update" ->
                 for (feed in if (operands.isEmpty()) entries.list("rss") else listOf(feed()))
-                    out("${feed.name}\n${network.get().feed(feed, announce = false)}")
+                    out("${feed.name}\n${about(feed.name) { network.get().feed(feed, announce = false) }}")
             else -> usage()
         }
     }

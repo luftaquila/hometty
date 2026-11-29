@@ -188,6 +188,22 @@ class CommandsTest {
     }
 
     @Test
+    fun outputReadsLikeShellOutput() {
+        // Errors name their command, then what they are about; usage errors print no hint.
+        assertEquals(
+            "config: appearance.fontSize: error_maximum",
+            run("config", "set", "appearance.fontSize", "999").output(),
+        )
+        assertEquals("apps: unknown option --bogus", run("apps", "--bogus").output())
+        assertEquals("theme: nord", run("theme", "set", "nord").output())
+        // reset prints the value it went back to, as set does.
+        run("config", "set", "appearance.fontSize", "20")
+        assertEquals("appearance.fontSize = 14", run("config", "reset", "appearance.fontSize").output())
+        // notes add prints only the new ID, for scripts.
+        assertTrue(run("notes", "add", "x").output().matches(Regex("[0-9]+")))
+    }
+
+    @Test
     fun notesAddedInOneMillisecondKeepTheirOwnNames() {
         repeat(5) { run("notes", "add", "same moment $it") }
         assertEquals(5, runBlocking { store.list("note") }.size)

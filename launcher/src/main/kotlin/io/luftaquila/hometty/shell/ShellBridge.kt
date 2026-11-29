@@ -131,15 +131,14 @@ constructor(
                     }
                 var code = 0
                 when (args.first()) {
-                    // The su shell function asks before it runs Android's su.
-                    "__root" -> {
-                        require(settings.snapshot()[Settings.rootEnabled]) {
-                            context.getString(
-                                TextR.string.message_enable_root_in_config_terminal_first
-                            )
+                    // The su shell function asks before it runs Android's su, so the message
+                    // names su.
+                    "__root" ->
+                        if (settings.snapshot()[Settings.rootEnabled]) rootRequested.value = true
+                        else {
+                            frame(2, "su: " + context.getString(TextR.string.message_root_off) + "\n")
+                            code = 1
                         }
-                        rootRequested.value = true
-                    }
                     // The shell's line editor asks for TAB candidates.
                     "__complete" -> {
                         require(args.size == 2)
@@ -154,7 +153,12 @@ constructor(
                                 is CommandEvent.Navigate ->
                                     if (device.shown) navigation.send(event.destination)
                                     else {
-                                        frame(2, context.getString(TextR.string.message_open_launcher_first) + "\n")
+                                        frame(
+                                            2,
+                                            "${args.firstOrNull { it != "hometty" } ?: "hometty"}: " +
+                                                context.getString(TextR.string.message_launcher_not_open) +
+                                                "\n",
+                                        )
                                         code = maxOf(code, 1)
                                     }
                                 is CommandEvent.Exec -> frame(4, event.script)

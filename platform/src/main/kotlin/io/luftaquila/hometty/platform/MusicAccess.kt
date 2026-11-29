@@ -19,7 +19,7 @@ class MusicAccess(private val context: Context) {
                 .getActiveSessions(ComponentName(context, NotificationAccess::class.java))
         val controller =
             sessions.firstOrNull { it.packageName != context.packageName }
-                ?: error("No external player; enable notification access")
+                ?: error("no media player")
         when (action) {
             "" -> {
                 val playing = controller.playbackState?.state == PlaybackState.STATE_PLAYING
@@ -29,8 +29,8 @@ class MusicAccess(private val context: Context) {
             "pause" -> controller.transportControls.pause()
             "next" -> controller.transportControls.skipToNext()
             "previous" -> controller.transportControls.skipToPrevious()
-            else -> error("Use play, pause, next or previous")
+            else -> throw io.luftaquila.hometty.core.CliUsageException("music: expected play, pause, next or previous")
         }
-        return "Sent $action to ${controller.packageName}"
+        return "${controller.packageName}: $action"
     }
 }

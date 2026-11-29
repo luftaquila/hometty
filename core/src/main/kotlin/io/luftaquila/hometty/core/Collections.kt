@@ -65,7 +65,7 @@ object Collections {
 
     /** A locked entry (a note) stays until it is unlocked. */
     fun validateRemoval(entry: Entry) {
-        requireMessage(entry.fields["locked"] != "true", "message_unlock_note_first")
+        requireMessage(entry.fields["locked"] != "true", "message_note_locked", entry.name)
     }
 
     fun validate(kind: String, name: String, fields: Map<String, String>) {
@@ -85,19 +85,18 @@ object Collections {
             requireMessage(uri?.scheme == "https" && !uri.host.isNullOrBlank(), "error_https_url")
         }
         if (kind == "alias") {
-            require(
+            // Messages name the alias: `alias: NAME: problem` in the terminal.
+            requireMessage(
                 name.matches(Regex("[\\p{L}\\p{N}_-]+")) &&
                     // The name is a file name on PATH: 255 bytes at most.
                     name.toByteArray().size <= 255 &&
                     name !in Commands.byName &&
-                    name !in Commands.shellBuiltins
-            ) {
-                "message_alias_name_invalid_or_reserved"
-            }
-            require(fields["command"].orEmpty().isNotBlank()) {
-                "message_command_required"
-            }
-            require(fields["command"].orEmpty().length <= 16384) { "message_alias_too_long" }
+                    name !in Commands.shellBuiltins,
+                "message_alias_name_invalid_or_reserved",
+                name,
+            )
+            requireMessage(fields["command"].orEmpty().isNotBlank(), "message_no_command", name)
+            requireMessage(fields["command"].orEmpty().length <= 16384, "message_alias_too_long", name)
         }
         if (kind == "notificationRule")
             require(fields["package"].orEmpty().matches(Regex("[A-Za-z0-9_.]+"))) {

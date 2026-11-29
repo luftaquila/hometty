@@ -548,7 +548,7 @@ object Themes {
             ?: snapshot[Settings.foreground]
 
     fun values(name: String): Map<String, String> {
-        val theme = requireNotNull(presets[name]) { "Unknown theme: $name" }
+        val theme = requireNotNull(presets[name]) { "unknown theme $name" }
         return mapOf(
             KEY to name,
             Settings.background.value(theme.background),

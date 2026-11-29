@@ -59,7 +59,7 @@ class DeviceAccess(private val context: Context) {
     @Volatile var shown = false
 
     fun request(request: PlatformRequest) {
-        check(shown) { context.getString(TextR.string.message_open_launcher_first) }
+        check(shown) { context.getString(TextR.string.message_launcher_not_open) }
         check(requests.trySend(request).isSuccess) { context.getString(TextR.string.message_action_queue_full) }
     }
 
@@ -180,7 +180,7 @@ class DeviceAccess(private val context: Context) {
     fun open(url: String) {
         val uri = Uri.parse(url)
         require(uri.scheme in setOf("https", "http", "mailto", "tel", "geo")) {
-            context.getString(TextR.string.message_unsupported_url_scheme)
+            context.getString(TextR.string.message_unsupported_url_scheme, url)
         }
         launch(Intent(Intent.ACTION_VIEW, uri))
     }
@@ -201,7 +201,7 @@ class DeviceAccess(private val context: Context) {
 
     fun contacts(query: String): String {
         if (!permission(Manifest.permission.READ_CONTACTS))
-            error(context.getString(TextR.string.message_grant_contacts_permission_then_retry))
+            error(context.getString(TextR.string.message_no_contacts_permission))
         val uri = ContactsContract.CommonDataKinds.Phone.CONTENT_URI
         return context.contentResolver
             .query(
@@ -248,19 +248,19 @@ class DeviceAccess(private val context: Context) {
     fun call(target: String): String {
         val query = target.trim()
         require(query.isNotEmpty()) {
-            context.getString(TextR.string.message_enter_a_phone_number_use_contacts_list_to_find_it)
+            context.getString(TextR.string.message_call_target_expected)
         }
         val number =
             if (query.matches(Regex("[+0-9*#() -]{1,64}"))) query
             else {
                 if (!permission(Manifest.permission.READ_CONTACTS))
-                    error(context.getString(TextR.string.message_grant_contacts_permission_then_retry))
+                    error(context.getString(TextR.string.message_no_contacts_permission))
                 contactNumber(query)
             }
         if (!permission(Manifest.permission.CALL_PHONE))
-            error(context.getString(TextR.string.message_grant_phone_permission_then_retry))
+            error(context.getString(TextR.string.message_no_phone_permission))
         launch(Intent(Intent.ACTION_CALL, Uri.fromParts("tel", number, null)))
-        return context.getString(TextR.string.message_opening_call)
+        return "calling $number"
     }
 
     /**
@@ -314,6 +314,7 @@ class DeviceAccess(private val context: Context) {
         require(contacts.size == 1) {
             context.getString(
                 TextR.string.message_contact_ambiguous,
+                name,
                 contacts.values.joinToString(", ") { it.first().name },
             )
         }
@@ -323,7 +324,7 @@ class DeviceAccess(private val context: Context) {
     fun brightness(value: String): String {
         if (!Settings.System.canWrite(context)) {
             settings(Settings.ACTION_MANAGE_WRITE_SETTINGS, true)
-            error(context.getString(TextR.string.message_enable_modify_system_settings_then_retry))
+            error(context.getString(TextR.string.message_no_write_settings_permission))
         }
         if (value == "auto")
             Settings.System.putInt(
@@ -346,13 +347,13 @@ class DeviceAccess(private val context: Context) {
                 ((percent * 255) / 100).coerceAtLeast(1),
             )
         }
-        return "Brightness: $value"
+        return "brightness: $value"
     }
 
     fun volume(value: String?): String {
         val audio = context.getSystemService(AudioManager::class.java)
         if (value == null)
-            return "Volume: ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}/${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}"
+            return "volume: ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)}/${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}"
         if (value in listOf("normal", "silent", "vibrate")) {
             if (
                 !context
@@ -360,7 +361,7 @@ class DeviceAccess(private val context: Context) {
                     .isNotificationPolicyAccessGranted
             ) {
                 settings(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
-                error(context.getString(TextR.string.message_grant_do_not_disturb_access_then_retry))
+                error(context.getString(TextR.string.message_no_do_not_disturb_access))
             }
             audio.ringerMode =
                 when (value) {
@@ -378,7 +379,7 @@ class DeviceAccess(private val context: Context) {
                 AudioManager.FLAG_SHOW_UI,
             )
         }
-        return "Volume: $value"
+        return "volume: $value"
     }
 
     private var torchOn = false
@@ -397,11 +398,11 @@ class DeviceAccess(private val context: Context) {
                 "on" -> true
                 "off" -> false
                 null -> !torchOn
-                else -> error(context.getString(TextR.string.message_use_on_or_off))
+                else -> error(context.getString(TextR.string.message_on_off_expected))
             }
         camera.setTorchMode(id, next)
         torchOn = next
-        return "Torch requested: $next"
+        return "flash: ${if (next) "on" else "off"}"
     }
 
     fun vibrate(milliseconds: Long) {
@@ -484,7 +485,7 @@ class DeviceAccess(private val context: Context) {
         val allowed =
             if (ask) permission(Manifest.permission.ACCESS_COARSE_LOCATION)
             else granted(Manifest.permission.ACCESS_COARSE_LOCATION)
-        if (!allowed) error(context.getString(TextR.string.message_grant_location_permission_then_retry))
+        if (!allowed) error(context.getString(TextR.string.message_no_location_permission))
         val manager = context.getSystemService(LocationManager::class.java)
         // Not the passive provider: it never makes a fix of its own.
         val enabled = manager.getProviders(true)

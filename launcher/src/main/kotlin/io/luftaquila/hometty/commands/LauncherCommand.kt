@@ -108,6 +108,18 @@ class CommandCall(
         out((if (limit == null) records else records.take(limit)).joinToString("\n"))
     }
 
+    /**
+     * Runs [block]; an error from it names [target] first, so the terminal prints
+     * `command: target: problem`. Usage errors name the command themselves and pass unchanged.
+     */
+    suspend fun <T> about(target: String, block: suspend () -> T): T =
+        try {
+            block()
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException || e is CliUsageException) throw e
+            throw IllegalStateException("$target: ${texts.message(e)}", e)
+        }
+
     suspend fun navigate(destination: Route) = emit(CommandEvent.Navigate(destination))
 
     suspend fun exec(script: String) = emit(CommandEvent.Exec(script))

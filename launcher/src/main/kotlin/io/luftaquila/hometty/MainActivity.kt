@@ -36,11 +36,11 @@ class MainActivity : ComponentActivity() {
         registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { values ->
             model.append(
                 if (values.values.all { it })
-                    getString(TextR.string.label_permission_granted_retry_the_command)
+                    getString(TextR.string.label_permission_granted)
                 else
                     getString(
                         TextR.string
-                            .label_permission_denied_other_launcher_features_remain_available
+                            .label_permission_denied
                     )
             )
         }
