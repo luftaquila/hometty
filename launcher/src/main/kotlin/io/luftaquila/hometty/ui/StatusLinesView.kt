@@ -19,9 +19,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.luftaquila.hometty.core.*
 
-/** Settings colors use trailing alpha (#RRGGBBAA), unlike Android's #AARRGGBB. */
-internal fun statusColor(value: String): Color =
-    color(value.take(7)).copy(alpha = if (value.length == 9) value.takeLast(2).toInt(16) / 255f else 1f)
 
 /** Shared by the live terminal and the editor, including width and overflow behavior. */
 @Composable
@@ -33,10 +30,10 @@ fun StatusLinesView(
     modifier: Modifier = Modifier,
 ) {
     if (rows.isEmpty()) return
-    val foreground = statusColor(settings[Settings.foreground])
+    val foreground = color(settings[Settings.foreground])
     Column(
         modifier.fillMaxWidth()
-            .background(appearance.background?.let(::statusColor) ?: Color.Transparent)
+            .background(appearance.background?.let(::color) ?: Color.Transparent)
             .clearAndSetSemantics { text = AnnotatedString(rows.joinToString("\n") { it.plainText }) }
     ) {
         Column(
@@ -46,7 +43,7 @@ fun StatusLinesView(
             rows.forEach { row ->
                 val style = appearance.style(row.sourceLine)
                 val size = (style.fontSize ?: settings[Settings.fontSize]).sp
-                val ink = style.color?.let(::statusColor) ?: foreground.copy(alpha = foreground.alpha * .8f)
+                val ink = style.color?.let(::color) ?: foreground.copy(alpha = foreground.alpha * .8f)
                 val wrap = style.overflow == "wrap"
                 val overflow = if (style.overflow == "ellipsis") TextOverflow.Ellipsis else TextOverflow.Clip
                 val align = when (style.alignment) {
@@ -57,7 +54,7 @@ fun StatusLinesView(
                 @Composable
                 fun part(value: String, spans: List<StatusColorSpan>, modifier: Modifier, alignment: TextAlign) {
                     val styled = AnnotatedString.Builder(value).apply {
-                        spans.forEach { addStyle(SpanStyle(color = statusColor(it.color)), it.start, it.end) }
+                        spans.forEach { addStyle(SpanStyle(color = color(it.color)), it.start, it.end) }
                     }.toAnnotatedString()
                     Text(
                         styled, modifier,

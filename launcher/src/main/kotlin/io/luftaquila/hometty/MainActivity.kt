@@ -96,9 +96,7 @@ class MainActivity : ComponentActivity() {
                             // while the keyboard moves.
                             window.setBackgroundDrawable(
                                 android.graphics.drawable.ColorDrawable(
-                                    android.graphics.Color.parseColor(
-                                        settings[Settings.background]
-                                    )
+                                    io.luftaquila.hometty.core.colorArgb(settings[Settings.background])
                                 )
                             )
                         }

@@ -91,8 +91,8 @@ class NotificationLinesTest {
                 content(text = "hi"),
             ),
         )
-        // Android colors may carry alpha first; the terminal takes the RGB part.
-        assertEquals("\u001b[38;2;0;255;0mx\u001b[39m", NotificationLines.colored("x", "#8000FF00"))
+        // Alpha comes last, as in every setting color; the terminal takes the RGB part.
+        assertEquals("\u001b[38;2;0;255;0mx\u001b[39m", NotificationLines.colored("x", "#00FF0080"))
     }
 
     @Test

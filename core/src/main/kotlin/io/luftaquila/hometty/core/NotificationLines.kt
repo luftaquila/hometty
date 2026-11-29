@@ -85,10 +85,10 @@ object NotificationLines {
         return trimLines(runs.filter { it.text.isNotEmpty() })
     }
 
-    /** [text] in 24-bit [color] (`#RRGGBB` or `#AARRGGBB`); blank keeps the terminal's color. */
+    /** [text] in 24-bit [color] (`#RRGGBB` or `#RRGGBBAA`, alpha left out); blank keeps the terminal's color. */
     fun colored(text: String, color: String): String {
         if (color.isBlank()) return text
-        val rgb = color.takeLast(6).chunked(2).joinToString(";") { it.toInt(16).toString() }
+        val rgb = colorRgb(color).joinToString(";")
         return "\u001b[38;2;${rgb}m$text\u001b[39m"
     }
 
@@ -110,7 +110,7 @@ object NotificationLines {
         return "#" + faded.joinToString("") { "%02X".format(it) }
     }
 
-    private fun rgb(color: String): List<Int> = color.takeLast(6).chunked(2).map { it.toInt(16) }
+    private fun rgb(color: String): List<Int> = colorRgb(color)
 
     private fun mix(from: List<Int>, to: List<Int>, amount: Double) =
         from.zip(to) { a, b -> (a + (b - a) * amount).roundToInt() }

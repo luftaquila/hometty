@@ -28,6 +28,7 @@ import io.luftaquila.hometty.core.NotificationLines
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
 import io.luftaquila.hometty.core.Themes
+import io.luftaquila.hometty.core.colorArgb
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.text
@@ -46,7 +47,8 @@ import io.luftaquila.hometty.ui.settings.StartScreen
 import io.luftaquila.hometty.ui.settings.ThemeScreen
 import io.luftaquila.hometty.ui.settings.settingsColors
 
-fun color(value: String): Color = Color(android.graphics.Color.parseColor(value))
+/** A settings color (#RRGGBB or #RRGGBBAA, alpha last). */
+fun color(value: String): Color = Color(colorArgb(value))
 
 @Composable
 fun HomettyApp(model: HomeViewModel, features: FeatureModels) {
@@ -248,7 +250,7 @@ private fun HomeScreen(
         }
     val palette =
         remember(Themes.base(settings)) {
-            Themes.palette(settings).map(android.graphics.Color::parseColor).toIntArray()
+            Themes.palette(settings).map(::colorArgb).toIntArray()
         }
     // The insets the screen is padded by, and the same insets once the keyboard stops moving.
     val insets = WindowInsets.safeDrawing
@@ -368,13 +370,13 @@ private fun HomeScreen(
                 v.session = terminal
                 terminal.palette(palette)
                 v.foregroundColor =
-                    android.graphics.Color.parseColor(settings[Settings.foreground])
-                v.cursorColor = android.graphics.Color.parseColor(Themes.cursor(settings))
+                    colorArgb(settings[Settings.foreground])
+                v.cursorColor = colorArgb(Themes.cursor(settings))
                 v.inputColor =
-                    android.graphics.Color.parseColor(settings[Settings.inputColor])
+                    colorArgb(settings[Settings.inputColor])
                 v.terminalBackground =
                     if (settings[Settings.wallpaper]) android.graphics.Color.TRANSPARENT
-                    else android.graphics.Color.parseColor(settings[Settings.background])
+                    else colorArgb(settings[Settings.background])
                 v.terminalTypeface = terminalFont
                 v.fontSize = settings[Settings.fontSize].toFloat()
                 // Like T-UI: tap a notification to open it, as in the shade.
