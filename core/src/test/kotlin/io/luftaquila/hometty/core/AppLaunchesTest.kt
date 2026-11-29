@@ -32,7 +32,7 @@ class AppLaunchesTest {
 
     @Test
     fun summaryReadsLikeShellOutput() {
-        assertEquals("launches: 207\napps: 36", AppLaunches.summary(207, 36))
+        assertEquals("apps: 36\nlaunches: 207", AppLaunches.summary(207, 36))
     }
 
     @Test

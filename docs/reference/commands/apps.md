@@ -31,7 +31,7 @@ apps status -n 10
 apps status -a
 ```
 
-`status` prints the total launches and the number of launched apps, then lists those apps, most launched first, with each app's launch count and its share of all launches. Only launches from hometty are counted: typing an app's name, `apps launch`, and the on-screen app list. Apps opened from recent apps, notifications, or other apps are not.
+`status` prints the number of launched apps and the total launches, then lists those apps, most launched first, with each app's launch count and its share of all launches. Only launches from hometty are counted: typing an app's name, `apps launch`, and the on-screen app list. Apps opened from recent apps, notifications, or other apps are not.
 
 | Option | Use |
 | --- | --- |

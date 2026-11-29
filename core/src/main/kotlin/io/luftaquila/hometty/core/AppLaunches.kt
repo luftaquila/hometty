@@ -17,8 +17,8 @@ object AppLaunches {
     fun <T> mostLaunched(items: List<T>, launches: (T) -> Int, byName: Comparator<in T>): List<T> =
         items.sortedWith(compareByDescending(launches).then(byName))
 
-    /** The first lines of `apps status`: launches counted in all and apps launched. */
-    fun summary(total: Int, apps: Int): String = "launches: $total\napps: $apps"
+    /** The first lines of `apps status`: apps launched and launches counted in all. */
+    fun summary(total: Int, apps: Int): String = "apps: $apps\nlaunches: $total"
 
     /**
      * Lines of `apps status` after [summary]: each app's count, its share of [total] and its
