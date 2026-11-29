@@ -94,13 +94,23 @@ constructor(
     private var weatherFailed = false
     private var weatherJob: Job? = null
 
-    /** Asks for the weather again after the set interval, or 5 minutes after a failure. */
+    /** Whether location was allowed at the last ask. */
+    private var weatherLocationAllowed = false
+
+    /**
+     * Asks for the weather again after the set interval, or 5 minutes after a failure; at once
+     * when location has been allowed since the last ask. The home terminal stays under the start
+     * screen, so its first ask comes before the permission is granted there.
+     */
     private fun refreshWeather(snapshot: SettingsSnapshot) {
         val age = android.os.SystemClock.elapsedRealtime() - weatherAt
         if (weatherJob?.isActive == true) return
+        val allowed = device.granted(android.Manifest.permission.ACCESS_COARSE_LOCATION)
+        val newlyAllowed = allowed && !weatherLocationAllowed
         val minutes = if (weatherFailed) 5 else snapshot[Settings.weatherInterval]
-        if (weatherAt != 0L && age < minutes * 60_000L) return
+        if (weatherAt != 0L && !newlyAllowed && age < minutes * 60_000L) return
         weatherAt = android.os.SystemClock.elapsedRealtime()
+        weatherLocationAllowed = allowed
         weatherJob =
             viewModelScope.launch {
                 try {
