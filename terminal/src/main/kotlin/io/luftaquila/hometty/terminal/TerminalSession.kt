@@ -195,18 +195,20 @@ class TerminalSession(
                         val prompted = promptScan.contains(ShellMarks.PROMPT)
                         if (prompted) promptScan = ""
                         synchronized(monitor) {
+                            var fresh = false
                             if (pointer != 0L) {
-                                feedMarkingInput(bytes)
+                                fresh = feedMarkingInput(bytes)
                                 val response = Native.output(pointer)
                                 if (response.isNotEmpty()) writes.trySend(response)
                             }
-                            if (prompted) {
+                            if (fresh) {
                                 // A prompt drawn while still at it is a redraw: input stays.
                                 if (!atPrompt.value) inputPending.value = false
                                 atPrompt.value = true
                             }
+                            // Held input goes out before anyone who saw atPrompt can write.
+                            if (prompted) release()
                         }
-                        if (prompted) release()
                         _revision.value++
                     }
                 } finally {
@@ -239,7 +241,8 @@ class TerminalSession(
     fun write(text: String) {
         if (deferred { write(text) }) return
         inputPending.value = true
-        if (text.contains('\n') || text.contains('\r') || text.contains('\u0003')) leavePrompt()
+        val entered = text.contains('\n') || text.contains('\r')
+        if (entered || text.contains('\u0003')) leavePrompt(entered)
         check(writes.trySend(text.toByteArray()).isSuccess) {
             "Terminal has exited or input queue is full"
         }
@@ -250,7 +253,7 @@ class TerminalSession(
         synchronized(monitor) {
             inputPending.value = true
             // A pasted line break runs the line, as Enter does.
-            if (text.contains('\n') || text.contains('\r')) leavePrompt()
+            if (text.contains('\n') || text.contains('\r')) leavePrompt(entered = true)
             if (pointer != 0L && _exit.value == null)
                 writes.trySend(Native.paste(pointer, text.toByteArray()))
         }
@@ -261,7 +264,7 @@ class TerminalSession(
         if (times <= 0 || deferred { key(code, modifiers, times) }) return
         synchronized(monitor) {
             inputPending.value = true
-            if (code == 1) leavePrompt()
+            if (code == 1) leavePrompt(entered = true)
             if (pointer != 0L && _exit.value == null) writes.trySend(repeated(code, modifiers, times))
         }
     }
@@ -272,8 +275,12 @@ class TerminalSession(
         return ByteArray(key.size * times).also { all -> repeat(times) { key.copyInto(all, it * key.size) } }
     }
 
-    private fun leavePrompt() =
+    /** Enter at the prompt waits for its 133;C, so a resize redraw before it is not a new prompt. */
+    private var awaitingCommand = false
+
+    private fun leavePrompt(entered: Boolean) =
         synchronized(monitor) {
+            if (entered && atPrompt.value) awaitingCommand = true
             atPrompt.value = false
             promptStart = null
         }
@@ -378,16 +385,18 @@ class TerminalSession(
     /** Where the prompt ended: absolute line and column of the first input cell. */
     private var inputStart: Pair<Long, Int>? = null
 
-    /** Feeds output, tracking OSC 133 marks; only 133;C means Enter, not a wrap. */
-    private fun feedMarkingInput(output: ByteArray) {
+    /** Feeds output, tracking OSC 133 marks; only 133;C means Enter, not a wrap. True on a new prompt. */
+    private fun feedMarkingInput(output: ByteArray): Boolean {
+        var fresh = false
         for (part in markScanner.scan(output)) {
             when (part) {
                 is ShellMarkScanner.Part.Text -> Native.feed(pointer, part.bytes)
                 is ShellMarkScanner.Part.Marked ->
                     when (part.mark) {
                         ShellMarkScanner.Mark.PROMPT -> {
+                            fresh = !awaitingCommand
                             // Notices that came while a command ran go just before the next prompt.
-                            if (!atPrompt.value && notices.isNotEmpty()) {
+                            if (fresh && !atPrompt.value && notices.isNotEmpty()) {
                                 val lineStart = if (Native.position(pointer)[1] > 0L) "\r\n" else ""
                                 Native.feed(pointer, (lineStart + "\u001b[0m\u001b[J").toByteArray())
                                 feedNotices()
@@ -397,6 +406,10 @@ class TerminalSession(
                             promptStart = (p[2] + p[0]) to p[1].toInt()
                         }
                         ShellMarkScanner.Mark.COMMAND -> {
+                            // The shell ran the line, whoever sent its Enter.
+                            awaitingCommand = false
+                            fresh = false
+                            leavePrompt(entered = false)
                             captureEntered()
                             Native.feed(pointer, part.mark.bytes)
                         }
@@ -408,6 +421,7 @@ class TerminalSession(
                     }
             }
         }
+        return fresh
     }
 
     /** Text of absolute line [row] from [column] through [end], without trailing blanks. */

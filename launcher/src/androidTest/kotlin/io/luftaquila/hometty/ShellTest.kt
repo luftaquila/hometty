@@ -212,6 +212,29 @@ class ShellTest : LauncherTest() {
     }
 
     @Test
+    fun aPromptRedrawnBeforeTheCommandRunsIsNotANewPrompt(): Unit = runBlocking {
+        val go = File(context.filesDir, "home/redraw-go").apply { delete() }
+        val prompt = "printf '\\033]133;A\\007\$ %s\\033]133;B\\007'"
+        // Redraws its prompt after Enter and before 133;C, as ash does on a resize.
+        val shell =
+            "$prompt ''; read line; $prompt REDRAWN; until [ -e redraw-go ]; do sleep 1; done; " +
+                "printf '\\033]133;C\\007\\n'; $prompt ''; read line"
+        val setup = io.luftaquila.hometty.core.ShellPrompt.setup(io.luftaquila.hometty.core.SettingsSnapshot())
+        val session = TerminalSession(context, shell, "", 100, setup)
+        try {
+            withTimeout(5000) { session.atPrompt.first { it } }
+            session.write("x\n")
+            waitFor("the redrawn prompt", session) { "REDRAWN" in visibleText(session) }
+            assertFalse(visibleText(session), session.atPrompt.value)
+            go.createNewFile()
+            withTimeout(5000) { session.atPrompt.first { it } }
+        } finally {
+            session.close()
+            go.delete()
+        }
+    }
+
+    @Test
     fun homeShellPreservesCwdEnvironmentPipelinesAndConfigRoundTrip(): Unit = runBlocking {
         val terminal = homeTerminal()
         val session = requireNotNull(terminal.session)
