@@ -13,9 +13,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.sync.Mutex
@@ -25,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-private val json = Json {
+internal val json = Json {
     ignoreUnknownKeys = false
     prettyPrint = true
 }
@@ -239,63 +236,13 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
                     settings = snapshot(),
                     entries = all().filter { it.kind in Collections.backupKinds },
                 )
-            ZipOutputStream(output).use { zip ->
-                zip.putNextEntry(ZipEntry("backup.json"))
-                zip.write(json.encodeToString(backup).toByteArray())
-                zip.closeEntry()
-                val font = File(dir, "custom-font.ttf")
-                if (font.isFile && font.length() <= 8 * 1024 * 1024) {
-                    zip.putNextEntry(ZipEntry("custom-font.ttf"))
-                    font.inputStream().use { it.copyTo(zip) }
-                    zip.closeEntry()
-                }
-            }
+            val font = File(dir, BackupArchive.FONT).takeIf { it.isFile && it.length() <= BackupArchive.MAX_FONT }
+            BackupArchive.write(output, backup, font?.readBytes())
         }
 
     data class ImportPreview(val backup: Backup, val font: ByteArray?)
 
-    fun inspect(input: InputStream): ImportPreview {
-        var backup: Backup? = null
-        var font: ByteArray? = null
-        var total = 0
-        val names = mutableSetOf<String>()
-        ZipInputStream(input).use { zip ->
-            while (true) {
-                val entry = zip.nextEntry ?: break
-                require(
-                    entry.name in setOf("backup.json", "custom-font.ttf") && names.add(entry.name)
-                ) {
-                    "Unexpected archive entry"
-                }
-                val bytes = zip.readBytesLimited(8 * 1024 * 1024)
-                total += bytes.size
-                require(total <= 12 * 1024 * 1024) { "Archive too large" }
-                when (entry.name) {
-                    "backup.json" -> backup = json.decodeFromString(bytes.decodeToString())
-                    "custom-font.ttf" -> font = bytes
-                }
-            }
-        }
-        val value = requireNotNull(backup) { "Missing backup.json" }
-        require(value.version == 1 && value.settings.version == 1) { "Unsupported backup version" }
-        value.settings.values.forEach { (key, v) ->
-            requireNotNull(Settings.byKey[key]) { "Unknown setting: $key" }.validate(v)
-        }
-        require(value.entries.size <= 10000) { "Too many entries" }
-        require(value.entries.map { it.id }.distinct().size == value.entries.size)
-        require(value.entries.map { it.kind to it.name }.distinct().size == value.entries.size)
-        value.entries.forEach { Collections.validate(it.kind, it.name, it.fields) }
-        font?.let { bytes ->
-            require(
-                bytes.size >= 12 &&
-                    (bytes.take(4) == listOf<Byte>(0, 1, 0, 0) ||
-                        bytes.copyOfRange(0, 4).decodeToString() in setOf("OTTO", "ttcf", "true"))
-            ) {
-                "Invalid font"
-            }
-        }
-        return ImportPreview(value, font)
-    }
+    fun inspect(input: InputStream): ImportPreview = BackupArchive.read(input)
 
     /** Durable rollback journal spans DataStore and Room; recovered before the UI is exposed. */
     suspend fun restore(preview: ImportPreview) =
@@ -304,7 +251,7 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
             val journal = File(dir, "restore-journal.json")
             val previous = Backup(settings = snapshot(), entries = all())
             val fontBackup = File(dir, "restore-font.bak")
-            val font = File(dir, "custom-font.ttf")
+            val font = File(dir, BackupArchive.FONT)
             val fontExisted = font.exists()
             if (fontExisted) {
                 font.copyTo(fontBackup, true)
@@ -327,11 +274,11 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
                             preview.backup.settings.values +
                                 (Settings.rootEnabled.key to "false") +
                                 (Settings.customFont.key to
-                                    if (preview.font != null) "custom-font.ttf" else "")
+                                    if (preview.font != null) BackupArchive.FONT else "")
                     )
                 }
-                if (preview.font != null) File(dir, "custom-font.ttf").writeBytes(preview.font)
-                else File(dir, "custom-font.ttf").delete()
+                if (preview.font != null) File(dir, BackupArchive.FONT).writeBytes(preview.font)
+                else File(dir, BackupArchive.FONT).delete()
                 // Caches and rule progress belonged to the replaced records.
                 state.clear()
                 check(journal.delete())
@@ -360,8 +307,8 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
         }
         store.updateData { previous.settings }
         val fontBackup = File(dir, "restore-font.bak")
-        if (fontExisted) fontBackup.copyTo(File(dir, "custom-font.ttf"), true)
-        else File(dir, "custom-font.ttf").delete()
+        if (fontExisted) fontBackup.copyTo(File(dir, BackupArchive.FONT), true)
+        else File(dir, BackupArchive.FONT).delete()
         File(dir, "restore-journal.json").delete()
         fontBackup.delete()
     }

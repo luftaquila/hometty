@@ -17,6 +17,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
+    testImplementation(libs.junit)
     implementation(project(":resources"))
     implementation(project(":core"))
     implementation(libs.coroutines)

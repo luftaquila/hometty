@@ -81,7 +81,7 @@ class TerminalSession(
     val atPrompt = MutableStateFlow(false)
     val inputPending = MutableStateFlow(false)
     private var promptScan = ""
-    private var markRemainder = byteArrayOf()
+    private val markScanner = ShellMarkScanner()
     /** A notice to print, with the id a tap on it reports (null: none). */
     private class Notice(val text: String, val id: Long?)
 
@@ -380,50 +380,32 @@ class TerminalSession(
 
     /** Feeds output, tracking OSC 133 marks; only 133;C means Enter, not a wrap. */
     private fun feedMarkingInput(output: ByteArray) {
-        val combined = markRemainder + output
-        // A PTY read can end in the middle of any mark. Keep that suffix for the next read.
-        val keep = (1 until INPUT_MARK.size).lastOrNull { size ->
-            size <= combined.size && listOf(INPUT_MARK, PROMPT_MARK, COMMAND_MARK).any { mark ->
-                (0 until size).all { combined[combined.size - size + it] == mark[it] }
-            }
-        } ?: 0
-        val bytes = combined.copyOf(combined.size - keep)
-        markRemainder = combined.copyOfRange(bytes.size, combined.size)
-        var from = 0
-        while (from < bytes.size) {
-            val mark = indexOf(bytes, INPUT_MARK, from)
-            val command = indexOf(bytes, COMMAND_MARK, from)
-            val prompt = indexOf(bytes, PROMPT_MARK, from)
-            when {
-                prompt >= 0 && (mark < 0 || prompt < mark) && (command < 0 || prompt < command) -> {
-                    Native.feed(pointer, bytes.copyOfRange(from, prompt))
-                    // Notices that came while a command ran go just before the next prompt.
-                    if (!atPrompt.value && notices.isNotEmpty()) {
-                        val lineStart = if (Native.position(pointer)[1] > 0L) "\r\n" else ""
-                        Native.feed(pointer, (lineStart + "\u001b[0m\u001b[J").toByteArray())
-                        feedNotices()
+        for (part in markScanner.scan(output)) {
+            when (part) {
+                is ShellMarkScanner.Part.Text -> Native.feed(pointer, part.bytes)
+                is ShellMarkScanner.Part.Marked ->
+                    when (part.mark) {
+                        ShellMarkScanner.Mark.PROMPT -> {
+                            // Notices that came while a command ran go just before the next prompt.
+                            if (!atPrompt.value && notices.isNotEmpty()) {
+                                val lineStart = if (Native.position(pointer)[1] > 0L) "\r\n" else ""
+                                Native.feed(pointer, (lineStart + "\u001b[0m\u001b[J").toByteArray())
+                                feedNotices()
+                            }
+                            Native.feed(pointer, part.mark.bytes)
+                            val p = Native.position(pointer)
+                            promptStart = (p[2] + p[0]) to p[1].toInt()
+                        }
+                        ShellMarkScanner.Mark.COMMAND -> {
+                            captureEntered()
+                            Native.feed(pointer, part.mark.bytes)
+                        }
+                        ShellMarkScanner.Mark.INPUT -> {
+                            Native.feed(pointer, part.mark.bytes)
+                            val p = Native.position(pointer)
+                            inputStart = (p[2] + p[0]) to p[1].toInt()
+                        }
                     }
-                    Native.feed(pointer, PROMPT_MARK)
-                    val p = Native.position(pointer)
-                    promptStart = (p[2] + p[0]) to p[1].toInt()
-                    from = prompt + PROMPT_MARK.size
-                }
-                command >= 0 && (mark < 0 || command < mark) -> {
-                    Native.feed(pointer, bytes.copyOfRange(from, command))
-                    captureEntered()
-                    Native.feed(pointer, COMMAND_MARK)
-                    from = command + COMMAND_MARK.size
-                }
-                mark >= 0 -> {
-                    Native.feed(pointer, bytes.copyOfRange(from, mark + INPUT_MARK.size))
-                    val p = Native.position(pointer)
-                    inputStart = (p[2] + p[0]) to p[1].toInt()
-                    from = mark + INPUT_MARK.size
-                }
-                else -> {
-                    Native.feed(pointer, if (from == 0) bytes else bytes.copyOfRange(from, bytes.size))
-                    from = bytes.size
-                }
             }
         }
     }
@@ -593,12 +575,6 @@ class TerminalSession(
     }
 }
 
-private val INPUT_MARK = ShellMarks.INPUT.toByteArray()
-
-private val PROMPT_MARK = ShellMarks.PROMPT.toByteArray()
-
-private val COMMAND_MARK = ShellMarks.COMMAND.toByteArray()
-
 private val SGR = Regex("\u001b\\[[0-9;]*m")
 
 private val ZERO_WIDTH =
@@ -614,14 +590,6 @@ private fun noticeStart(notice: String): String =
     notice.replace(SGR, "").lineSequence().first().take(10).takeWhile {
         Character.getType(it) !in ZERO_WIDTH
     }
-
-private fun indexOf(bytes: ByteArray, needle: ByteArray, from: Int): Int {
-    outer@ for (i in from..bytes.size - needle.size) {
-        for (j in needle.indices) if (bytes[i + j] != needle[j]) continue@outer
-        return i
-    }
-    return -1
-}
 
 private suspend fun StateFlow<Int?>.firstDone() {
     first { it != null }
