@@ -799,19 +799,11 @@ private fun SettingDialog(
                             }
                         }
                     definition.kind == SettingKind.CHOICE ->
-                        definition.choices.forEach { choice ->
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .selectable(
-                                        value == choice,
-                                        role = Role.RadioButton,
-                                        onClick = { value = choice },
-                                    )
-                                    .padding(vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                RadioButton(value == choice, null)
-                                Text(context.choiceLabel(choice))
+                        Column(Modifier.fillMaxWidth().selectableGroup()) {
+                            definition.choices.forEach { choice ->
+                                RadioChoice(context.choiceLabel(choice), value == choice) {
+                                    value = choice
+                                }
                             }
                         }
                     slider -> {
@@ -911,21 +903,12 @@ private fun WeatherProviderDialog(model: HomeViewModel, settings: SettingsSnapsh
             ) {
                 Column(Modifier.fillMaxWidth().selectableGroup()) {
                     definition.choices.forEach { choice ->
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .testTag("weatherProvider:$choice")
-                                .selectable(
-                                    selected = provider == choice,
-                                    role = Role.RadioButton,
-                                    onClick = { provider = choice },
-                                )
-                                .heightIn(min = 48.dp)
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        RadioChoice(
+                            context.choiceLabel(choice),
+                            provider == choice,
+                            Modifier.testTag("weatherProvider:$choice"),
                         ) {
-                            RadioButton(selected = provider == choice, onClick = null)
-                            Text(context.choiceLabel(choice), Modifier.weight(1f))
+                            provider = choice
                         }
                     }
                 }
@@ -1015,6 +998,23 @@ fun ColorSwatches(value: String, select: (String) -> Unit) {
     }
 }
 
+/** One option of a single-choice list in a dialog: its radio button and label, the whole row tappable. */
+@Composable
+private fun RadioChoice(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        modifier
+            .fillMaxWidth()
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Text(label, Modifier.weight(1f))
+    }
+}
+
 /** The app's language, kept by Android (per-app language) rather than in the settings. */
 @androidx.annotation.RequiresApi(android.os.Build.VERSION_CODES.TIRAMISU)
 @Composable
@@ -1041,25 +1041,12 @@ private fun AppLanguage() {
             onDismissRequest = { choosing = false },
             title = { Text(context.getString(TextR.string.label_app_language)) },
             text = {
-                Column {
+                Column(Modifier.fillMaxWidth().selectableGroup()) {
                     choices.forEach { (tag, label) ->
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .selectable(
-                                    tag == current,
-                                    role = Role.RadioButton,
-                                    onClick = {
-                                        choosing = false
-                                        // Android recreates the screens in the new language.
-                                        manager.applicationLocales =
-                                            android.os.LocaleList.forLanguageTags(tag)
-                                    },
-                                )
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(tag == current, null)
-                            Text(label)
+                        RadioChoice(label, tag == current, Modifier.testTag("appLanguage:$tag")) {
+                            choosing = false
+                            // Android recreates the screens in the new language.
+                            manager.applicationLocales = android.os.LocaleList.forLanguageTags(tag)
                         }
                     }
                 }
