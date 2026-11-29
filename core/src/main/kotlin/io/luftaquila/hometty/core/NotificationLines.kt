@@ -80,8 +80,7 @@ object NotificationLines {
     /** [text] in the RGB of [color]; blank keeps the terminal's color. */
     fun colored(text: String, color: String): String {
         if (color.isBlank()) return text
-        val rgb = colorRgb(color).joinToString(";")
-        return "\u001b[38;2;${rgb}m$text\u001b[39m"
+        return "${ansiForeground(color)}$text\u001b[39m"
     }
 
     /** The app name's color: the theme's accent, as in the settings screens. */

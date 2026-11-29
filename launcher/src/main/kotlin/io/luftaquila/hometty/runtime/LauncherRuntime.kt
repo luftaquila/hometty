@@ -140,7 +140,7 @@ constructor(
             scope.launch {
                 launch { failures { catalog.refresh() } }
                 while (isActive) {
-                    feeds.poll()
+                    failures("RSS") { feeds.poll() }
                     delay(15000)
                 }
             }

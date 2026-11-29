@@ -48,9 +48,6 @@ interface StateStore {
 object StateNames {
     fun feedText(feedId: String) = "rss.$feedId.text"
 
-    /** The rendered items of the last fetch, as a JSON array of strings. */
-    fun feedItems(feedId: String) = "rss.$feedId.items"
-
     /** Epoch milliseconds of the last successful fetch. */
     fun feedUpdated(feedId: String) = "rss.$feedId.updated"
 

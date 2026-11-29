@@ -545,8 +545,8 @@ class TerminalView(context: Context) : View(context) {
             codePoints: Boolean,
         ): Boolean {
             if (buffer.isEmpty()) {
-                repeat(beforeLength.coerceIn(0, 100)) { session?.key(3) }
-                repeat(afterLength.coerceIn(0, 100)) { session?.key(10) }
+                session?.key(3, times = beforeLength.coerceIn(0, 100))
+                session?.key(10, times = afterLength.coerceIn(0, 100))
             } else {
                 val start =
                     android.text.Selection.getSelectionStart(buffer).coerceIn(0, buffer.length)

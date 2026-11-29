@@ -252,14 +252,20 @@ class TerminalSession(
         }
     }
 
-    fun key(code: Int, modifiers: Int = 0) {
-        if (deferred { key(code, modifiers) }) return
+    /** Sends key [code] [times] times in one write, so repeats cannot overflow the input queue. */
+    fun key(code: Int, modifiers: Int = 0, times: Int = 1) {
+        if (times <= 0 || deferred { key(code, modifiers, times) }) return
         synchronized(monitor) {
             inputPending.value = true
             if (code == 1) leavePrompt()
-            if (pointer != 0L && _exit.value == null)
-                writes.trySend(Native.key(pointer, code, modifiers))
+            if (pointer != 0L && _exit.value == null) writes.trySend(repeated(code, modifiers, times))
         }
+    }
+
+    /** The bytes of key [code] repeated [times] times; caller holds [monitor]. */
+    private fun repeated(code: Int, modifiers: Int, times: Int): ByteArray {
+        val key = Native.key(pointer, code, modifiers)
+        return ByteArray(key.size * times).also { all -> repeat(times) { key.copyInto(all, it * key.size) } }
     }
 
     private fun leavePrompt() =
@@ -520,11 +526,7 @@ class TerminalSession(
         synchronized(monitor) {
             if (pointer == 0L || _exit.value != null) return
             inputPending.value = true
-            val key = Native.key(pointer, if (characters > 0) 8 else 7, 0)
-            // One write: a key per character could overflow the input queue.
-            val keys = ByteArray(key.size * kotlin.math.abs(characters))
-            for (i in 0 until kotlin.math.abs(characters)) key.copyInto(keys, i * key.size)
-            writes.trySend(keys)
+            writes.trySend(repeated(if (characters > 0) 8 else 7, 0, kotlin.math.abs(characters)))
         }
     }
 
@@ -565,8 +567,8 @@ class TerminalSession(
             reader.join()
             // Pending input is dropped; a write already under way ends before the close.
             writes.cancel()
-            withTimeoutOrNull(1000) { writer.join() }
-            Native.close(process[0])
+            // A write stuck past the timeout keeps the descriptor, so it never reaches a reused one.
+            if (withTimeoutOrNull(1000) { writer.join() } != null) Native.close(process[0])
             synchronized(monitor) {
                 if (pointer != 0L) {
                     Native.destroy(pointer)

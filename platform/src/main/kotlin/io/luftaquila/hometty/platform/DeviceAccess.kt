@@ -367,7 +367,27 @@ class DeviceAccess(private val context: Context) {
         return "volume: $value"
     }
 
-    private var torchOn = false
+    /** Torch state per camera as Android reports it, so a toggle follows changes made elsewhere. */
+    private val torches = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+
+    init {
+        runCatching {
+            context
+                .getSystemService(CameraManager::class.java)
+                .registerTorchCallback(
+                    object : CameraManager.TorchCallback() {
+                        override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                            torches[cameraId] = enabled
+                        }
+
+                        override fun onTorchModeUnavailable(cameraId: String) {
+                            torches[cameraId] = false
+                        }
+                    },
+                    Handler(Looper.getMainLooper()),
+                )
+        }
+    }
 
     fun flash(value: String?): String {
         val camera = context.getSystemService(CameraManager::class.java)
@@ -382,11 +402,10 @@ class DeviceAccess(private val context: Context) {
             when (value) {
                 "on" -> true
                 "off" -> false
-                null -> !torchOn
+                null -> torches[id] != true
                 else -> error(context.getString(TextR.string.message_on_off_expected))
             }
         camera.setTorchMode(id, next)
-        torchOn = next
         return "flash: ${if (next) "on" else "off"}"
     }
 
@@ -479,7 +498,8 @@ class DeviceAccess(private val context: Context) {
             kotlinx.coroutines.withTimeoutOrNull(5000) {
                 suspendCancellableCoroutine<android.location.Location> { continuation ->
                     val listener =
-                        object : android.location.LocationListener {
+                        // Compat: Android 10 has no defaults for the other listener methods.
+                        object : androidx.core.location.LocationListenerCompat {
                             override fun onLocationChanged(location: android.location.Location) {
                                 manager.removeUpdates(this)
                                 if (continuation.isActive) continuation.resume(location)

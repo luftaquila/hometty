@@ -61,6 +61,9 @@ fun colorArgb(value: String): Int {
 /** The red, green and blue of [value] ([colorPattern]), 0-255 each; its alpha is left out. */
 fun colorRgb(value: String): List<Int> = value.substring(1, 7).chunked(2).map { it.toInt(16) }
 
+/** The SGR sequence that sets the 24-bit foreground to [value]'s RGB. */
+fun ansiForeground(value: String): String = "\u001b[38;2;" + colorRgb(value).joinToString(";") + "m"
+
 @Serializable
 data class SettingsSnapshot(val version: Int = 1, val values: Map<String, String> = emptyMap()) {
     fun string(key: String): String = values[key] ?: Settings.byKey.getValue(key).default

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.*
 import org.json.JSONObject
@@ -153,7 +154,13 @@ class NetworkData(
     }
 
     /** Saves a fetch of [entry] and, when [announce], posts its new items. */
-    suspend fun record(entry: Entry, items: List<String>, announce: Boolean = true): String {
+    suspend fun record(entry: Entry, items: List<String>, announce: Boolean = true): String =
+        // One at a time: concurrent fetches of a feed would announce the same items twice.
+        recording.withLock { recordLocked(entry, items, announce) }
+
+    private val recording = kotlinx.coroutines.sync.Mutex()
+
+    private suspend fun recordLocked(entry: Entry, items: List<String>, announce: Boolean): String {
         val bounded = items.take(50)
         val text = bounded.joinToString("\n\n").ifEmpty { "no matching entries" }
         val shown = state.getState(StateNames.feedShown(entry.id))
@@ -162,7 +169,6 @@ class NetworkData(
         state.putState(
             mapOf(
                 StateNames.feedText(entry.id) to text.take(200000),
-                StateNames.feedItems(entry.id) to org.json.JSONArray(bounded).toString(),
                 StateNames.feedUpdated(entry.id) to System.currentTimeMillis().toString(),
                 StateNames.feedShown(entry.id) to known.toList().takeLast(500).joinToString(","),
             )

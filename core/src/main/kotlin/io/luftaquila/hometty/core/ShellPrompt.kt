@@ -11,9 +11,7 @@ object ShellPrompt {
         val parts = template.split("{cwd}", limit = 2)
         val prefix = Shell.quote(parts[0])
         val suffix = Shell.quote(parts.getOrElse(1) { "" })
-        val rgb = settings[Settings.inputColor].takeLast(6)
-        val color =
-            "\u001b[38;2;" + rgb.chunked(2).joinToString(";") { it.toInt(16).toString() } + "m"
+        val color = ansiForeground(settings[Settings.inputColor])
         // OSC 133;A marks the prompt start and 133;B the start of typed input.
         val prompt =
             "\\[\u001b]133;A\u0007$color\\]\${HOMETTY_PROMPT_PREFIX}" +

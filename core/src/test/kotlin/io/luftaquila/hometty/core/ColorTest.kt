@@ -1,6 +1,7 @@
 package io.luftaquila.hometty.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ColorTest {
@@ -15,6 +16,12 @@ class ColorTest {
     fun rgbLeavesTheAlphaOut() {
         assertEquals(listOf(0x28, 0x2A, 0x36), colorRgb("#282A36"))
         assertEquals(listOf(0x28, 0x2A, 0x36), colorRgb("#282A3680"))
+    }
+
+    @Test
+    fun thePromptUsesTheRgbOfAnAlphaColor() {
+        val setup = ShellPrompt.setup(SettingsSnapshot(values = mapOf("appearance.input" to "#50FA7B80")))
+        assertTrue(setup, "\u001b[38;2;80;250;123m" in setup)
     }
 
     @Test

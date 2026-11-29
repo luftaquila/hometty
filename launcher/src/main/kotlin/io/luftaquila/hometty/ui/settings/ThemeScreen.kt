@@ -138,9 +138,11 @@ fun SaveDraftRow(model: HomeViewModel, changes: Map<String, String>, saveTag: St
         Button(
             onClick = {
                 saving = true
+                val from = model.route.value
                 model.updateSettings(changes) { saved ->
                     saving = false
-                    if (saved) model.back()
+                    // Back pressed while saving already left this screen.
+                    if (saved && model.route.value == from) model.back()
                 }
             },
             modifier = Modifier.weight(1f).testTag(saveTag),

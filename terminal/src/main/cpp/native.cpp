@@ -115,7 +115,9 @@ extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Nativ
     auto result=env->NewIntArray(cells.size());env->SetIntArrayRegion(result,0,cells.size(),cells.data());return result;
 }
 extern "C" JNIEXPORT jintArray JNICALL Java_io_luftaquila_hometty_terminal_Native_spawn(JNIEnv* env,jobject,jstring executable,jobjectArray arguments,jstring directory,jobjectArray environment,jint rows,jint cols,jboolean defer) {
-    auto utf = [&](jstring text) { const char* p=env->GetStringUTFChars(text,nullptr);std::string result(p);env->ReleaseStringUTFChars(text,p);return result; };
+    // Standard UTF-8: GetStringUTFChars splits characters outside the BMP into two.
+    jclass stringClass=env->FindClass("java/lang/String");jmethodID getBytes=env->GetMethodID(stringClass,"getBytes","(Ljava/lang/String;)[B");jstring charset=env->NewStringUTF("UTF-8");
+    auto utf = [&](jstring text) { auto bytes=static_cast<jbyteArray>(env->CallObjectMethod(text,getBytes,charset));jsize n=env->GetArrayLength(bytes);std::string result(n,'\0');env->GetByteArrayRegion(bytes,0,n,reinterpret_cast<jbyte*>(result.data()));env->DeleteLocalRef(bytes);return result; };
     std::string exe=utf(executable),dir=utf(directory);std::vector<std::string> args,vars;
     for(int i=0;i<env->GetArrayLength(arguments);i++) { auto t=static_cast<jstring>(env->GetObjectArrayElement(arguments,i));args.push_back(utf(t));env->DeleteLocalRef(t); }
     for(int i=0;i<env->GetArrayLength(environment);i++) { auto t=static_cast<jstring>(env->GetObjectArrayElement(environment,i));vars.push_back(utf(t));env->DeleteLocalRef(t); }

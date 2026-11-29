@@ -58,7 +58,8 @@ fun FontScreen(model: HomeViewModel, fonts: FontViewModel) {
             val size = Settings.fontSize.definition
             PreferenceSlider(
                 fontSize.toFloat(),
-                { fontSize = it.toInt() },
+                // Rounded: a stop such as 14 can come back as 13.999.
+                { fontSize = kotlin.math.round(it).toInt() },
                 range = size.min!!.toFloat()..size.max!!.toFloat(),
                 steps = size.max!! - size.min!! - 1,
                 modifier = Modifier.weight(1f).testTag("fontSize"),
