@@ -333,13 +333,13 @@ fun SettingsScreen(model: HomeViewModel, category: String) {
                         }
                         // Aliases have their own entry beside the terminal settings.
                         if (item.id == "terminal") {
-                            val aliases = io.luftaquila.hometty.core.Collections.byKind.getValue("alias")
+                            val aliases = io.luftaquila.hometty.core.Collections.byKind.getValue(Kinds.ALIAS)
                             PreferenceRow(
                                 context.text(aliases.title),
                                 context.getString(TextR.string.section_aliases_detail),
                                 Modifier.testTag("settingsAliases"),
                                 glyph = SettingsGlyph.Alias,
-                                onClick = { model.navigate(Route.Manage("alias")) },
+                                onClick = { model.navigate(Route.Manage(Kinds.ALIAS)) },
                             )
                         }
                     }
@@ -668,9 +668,9 @@ private fun GroupLinksAfter(
                 model.navigate(Route.Apps)
             }
         }
-        "viewing" -> manager("notificationRule")
-        "notes" -> manager("note")
-        "rss" -> manager("rss")
+        "viewing" -> manager(Kinds.NOTIFICATION_RULE)
+        "notes" -> manager(Kinds.NOTE)
+        "rss" -> manager(Kinds.RSS)
         "weather" ->
             if (settings[Settings.weatherProvider] != "off")
                 SettingsLink(context.getString(TextR.string.label_test_weather)) {

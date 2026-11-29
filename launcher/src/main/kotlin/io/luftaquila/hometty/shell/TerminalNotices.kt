@@ -9,6 +9,8 @@ import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.core.printable
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
 import io.luftaquila.hometty.data.Storage
 import io.luftaquila.hometty.platform.NetworkData
 import io.luftaquila.hometty.platform.NotificationHub
@@ -86,7 +88,7 @@ constructor(
         if (!settings[Settings.notificationsEnabled]) return
         val content = posted.content
         val rule =
-            storage.list("notificationRule").firstOrNull { it.fields["package"] == content.packageName }
+            NotificationLines.ruleFor(storage.list(Kinds.NOTIFICATION_RULE), content.packageName)
         val line = NotificationLines.line(rule, settings, content) ?: return
         val previous = synchronized(printed) { printed.put(posted.key, line) }
         if (posted.update && previous == line) return

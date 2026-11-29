@@ -2,9 +2,9 @@ package io.luftaquila.hometty.core
 
 import kotlin.math.roundToInt
 
-/** App launches from the launcher, kept as the [FIELD] field of each "app" entry. */
+/** App launches from the launcher, kept as the [FIELD] field of each [Kinds.APP] entry. */
 object AppLaunches {
-    const val FIELD = "launches"
+    const val FIELD = Fields.LAUNCHES
 
     /** The count in an app entry's [fields]; 0 without one. */
     fun count(fields: Map<String, String>?): Int =

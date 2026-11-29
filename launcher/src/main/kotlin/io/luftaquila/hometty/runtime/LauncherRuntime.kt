@@ -9,6 +9,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.StateNames
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.data.Storage
 import io.luftaquila.hometty.platform.NetworkData
 import io.luftaquila.hometty.resources.R as TextR
@@ -97,10 +100,10 @@ constructor(
         scope.launch {
             val hidden =
                 storage
-                    .entries("app")
-                    .map { apps -> apps.filter { it.fields["hidden"] == "true" }.map { it.name }.toSet() }
+                    .entries(Kinds.APP)
+                    .map(AppPrefs::hiddenIds)
                     .distinctUntilChanged()
-            combine(storage.entries("alias"), hidden, catalog.apps) { _, _, _ -> }
+            combine(storage.entries(Kinds.ALIAS), hidden, catalog.apps) { _, _, _ -> }
                 .collect { if (_ready.value) failures { withContext(Dispatchers.IO) { links.refresh() } } }
         }
         // SCREEN_OFF is a protected broadcast: apps cannot send it.
@@ -186,10 +189,7 @@ constructor(
                         val added = intent.action == Intent.ACTION_PACKAGE_ADDED
                         if (replacing && !added) return@failures
                         val packageName = intent.data?.schemeSpecificPart.orEmpty()
-                        val label =
-                            (if (added) catalog.apps.value else before)
-                                .firstOrNull { it.packageName == packageName }
-                                ?.label
+                        val label = (if (added) catalog.apps.value else before).labelOf(packageName)
                         val name = label?.let { "$it ($packageName)" } ?: packageName
                         notices.print(
                             this@LauncherRuntime.context.getString(
@@ -229,7 +229,7 @@ constructor(
                 context.getSystemService(android.net.ConnectivityManager::class.java).isActiveNetworkMetered
         )
             return
-        for (feed in storage.list("rss").filter { it.fields["enabled"] != "false" }) {
+        for (feed in storage.list(Kinds.RSS).filter { it.fields[Fields.ENABLED] != "false" }) {
             try {
                 val updated = storage.getState(StateNames.feedUpdated(feed.id))?.toLongOrNull() ?: 0
                 if (System.currentTimeMillis() - updated > prefs[Settings.rssInterval] * 60_000L)

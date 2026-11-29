@@ -19,6 +19,8 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.luftaquila.hometty.core.Settings
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
 import io.luftaquila.hometty.resources.R as TextR
 
 /** What a format setting or field can use, each with what it becomes. */
@@ -92,9 +94,9 @@ object Placeholders {
 
     fun forField(kind: String, field: String): List<Pair<String, Int>> =
         when {
-            kind == "notificationRule" && field == "format" -> notification
-            kind == "rss" && field == "format" -> feed
-            kind == "alias" && field == "command" -> arguments
+            kind == Kinds.NOTIFICATION_RULE && field == Fields.FORMAT -> notification
+            kind == Kinds.RSS && field == Fields.FORMAT -> feed
+            kind == Kinds.ALIAS && field == Fields.COMMAND -> arguments
             else -> emptyList()
         }
 }

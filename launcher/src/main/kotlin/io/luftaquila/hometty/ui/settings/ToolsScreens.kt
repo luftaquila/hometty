@@ -16,6 +16,7 @@ import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.ui.Header
 import io.luftaquila.hometty.ui.HomeViewModel
+import io.luftaquila.hometty.core.Kinds
 
 @Composable
 fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
@@ -86,7 +87,7 @@ fun BackupScreen(model: HomeViewModel, backup: BackupViewModel) {
                                         ?.title
                                         ?.let(textContext::text)
                                         ?: textContext.getString(
-                                            if (item.key == "app") TextR.string.label_apps
+                                            if (item.key == Kinds.APP) TextR.string.label_apps
                                             else TextR.string.backup_entries
                                         )
                                 "$title: ${item.value}"

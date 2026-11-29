@@ -13,6 +13,9 @@ import io.luftaquila.hometty.core.EntryStore
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.platform.PlatformRequest
 import io.luftaquila.hometty.runtime.AppCatalog
@@ -33,7 +36,7 @@ constructor(
             command(Commands.apps, gui = Route.Apps) { apps() },
             command(Commands.alias) { alias() },
             command(Commands.unalias) {
-                for (name in operands) entries.remove("alias", name)
+                for (name in operands) entries.remove(Kinds.ALIAS, name)
                 names.refresh()
             },
             command(Commands.search) {
@@ -65,8 +68,8 @@ constructor(
             "status" -> status(catalog)
             "launch" -> {
                 val app = catalog.find(text)
-                catalog.launch(app)
-                if (settings[Settings.showLaunches]) out("→ ${app.label} (${app.packageName})")
+                val line = catalog.launch(app)
+                if (settings[Settings.showLaunches]) out(line)
             }
             "hide",
             "show",
@@ -74,18 +77,18 @@ constructor(
             "reset" -> {
                 val app = catalog.find(text)
                 var change = "" to ""
-                entries.modify("app", app.id) { old ->
+                entries.modify(Kinds.APP, app.id) { old ->
                     change =
                         when (action) {
-                            "hide" -> "hidden" to "true"
-                            "show" -> "hidden" to "false"
-                            "favorite" -> "favorite" to (old["favorite"] != "true").toString()
+                            "hide" -> Fields.HIDDEN to "true"
+                            "show" -> Fields.HIDDEN to "false"
+                            "favorite" -> Fields.FAVORITE to (!AppPrefs.favorite(old)).toString()
                             else -> AppLaunches.FIELD to "0"
                         }
                     old + change
                 }
                 // A hidden app's name stops opening it at once, not after the next refresh.
-                if (change.first == "hidden") names.refresh()
+                if (change.first == Fields.HIDDEN) names.refresh()
                 out("${app.label}: ${change.first} = ${change.second}")
             }
             "info" ->
@@ -118,12 +121,12 @@ constructor(
 
     /** Launch statistics: totals, then launched apps, most launched first. */
     private suspend fun CommandCall.status(catalog: AppCatalog) {
-        val stored = entries.list("app").associateBy { it.name }
+        val stored = entries.list(Kinds.APP).associateBy { it.name }
         val collator = java.text.Collator.getInstance()
         val launched =
             AppLaunches.mostLaunched(
                 catalog.apps.value
-                    .filter { has(Cli.all) || stored[it.id]?.fields?.get("hidden") != "true" }
+                    .filter { has(Cli.all) || !AppPrefs.hidden(stored[it.id]?.fields) }
                     .map { it.label to AppLaunches.count(stored[it.id]?.fields) }
                     .filter { (_, launches) -> launches > 0 },
                 { (_, launches) -> launches },
@@ -140,10 +143,10 @@ constructor(
 
     private suspend fun CommandCall.list(catalog: AppCatalog) {
         val query = text
-        val stored = entries.list("app").associateBy { it.name }
+        val stored = entries.list(Kinds.APP).associateBy { it.name }
         val matches =
             catalog.apps.value.filter {
-                (has(Cli.all) || stored[it.id]?.fields?.get("hidden") != "true") &&
+                (has(Cli.all) || !AppPrefs.hidden(stored[it.id]?.fields)) &&
                     (AppNames.key(it.label).contains(AppNames.key(query)) ||
                         it.packageName.contains(query, true))
             }
@@ -171,8 +174,8 @@ constructor(
     private suspend fun CommandCall.alias() {
         if (operands.isEmpty())
             out(
-                entries.list("alias").joinToString("\n") {
-                    "alias ${it.name}=${Shell.quote(it.fields["command"].orEmpty())}"
+                entries.list(Kinds.ALIAS).joinToString("\n") {
+                    "alias ${it.name}=${Shell.quote(it.fields[Fields.COMMAND].orEmpty())}"
                 }
             )
         var changed = false
@@ -180,11 +183,11 @@ constructor(
             val name = value.substringBefore('=')
             if ('=' !in value) {
                 val entry =
-                    requireNotNull(entries.find("alias", name)) { "alias: $name: not found" }
-                out("alias $name=${Shell.quote(entry.fields["command"].orEmpty())}")
+                    requireNotNull(entries.find(Kinds.ALIAS, name)) { "alias: $name: not found" }
+                out("alias $name=${Shell.quote(entry.fields[Fields.COMMAND].orEmpty())}")
             } else {
                 // Saving checks the name and the body (Collections.validate).
-                entries.put("alias", name, mapOf("command" to value.substringAfter('=')))
+                entries.put(Kinds.ALIAS, name, mapOf(Fields.COMMAND to value.substringAfter('=')))
                 changed = true
             }
         }

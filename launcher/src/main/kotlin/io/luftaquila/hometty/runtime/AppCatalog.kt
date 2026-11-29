@@ -4,6 +4,7 @@ import io.luftaquila.hometty.commands.Texts
 import io.luftaquila.hometty.core.AppLaunches
 import io.luftaquila.hometty.core.AppNames
 import io.luftaquila.hometty.core.EntryStore
+import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.platform.DeviceAccess
 import io.luftaquila.hometty.resources.R as TextR
 import javax.inject.Inject
@@ -48,14 +49,19 @@ constructor(
         }
     }
 
-    /** Opens [app] and counts the launch. */
-    suspend fun launch(app: DeviceAccess.App) {
+    /** Opens [app], counts the launch and returns the line that reports it. */
+    suspend fun launch(app: DeviceAccess.App): String {
         withContext(Dispatchers.Main) { device.get().launchApp(app) }
-        entries.modify("app", app.id) {
+        entries.modify(Kinds.APP, app.id) {
             it + (AppLaunches.FIELD to (AppLaunches.count(it) + 1).toString())
         }
+        return "→ ${app.label} (${app.packageName})"
     }
 
     /** Sets every app's launch count back to 0. */
-    suspend fun resetLaunches() = entries.modifyAll("app") { it - AppLaunches.FIELD }
+    suspend fun resetLaunches() = entries.modifyAll(Kinds.APP) { it - AppLaunches.FIELD }
 }
+
+/** The label of the app [packageName] among these apps; null when none has it. */
+fun List<DeviceAccess.App>.labelOf(packageName: String?): String? =
+    firstOrNull { it.packageName == packageName }?.label

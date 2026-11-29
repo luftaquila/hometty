@@ -223,13 +223,13 @@ constructor(
     /** Hides notifications from the app of the one printed with [id], through its rule. */
     fun hideNotifications(id: Long) = launchAction {
         val target = notices.target(id) ?: return@launchAction
-        val kind = "notificationRule"
-        val rule = storage.list(kind).firstOrNull { it.fields["package"] == target.packageName }
-        if (rule != null) storage.modify(kind, rule.name) { it + ("enabled" to "false") }
+        val kind = Kinds.NOTIFICATION_RULE
+        val rule = NotificationLines.ruleFor(storage.list(kind), target.packageName)
+        if (rule != null) storage.modify(kind, rule.name) { it + (Fields.ENABLED to "false") }
         else {
             // Rules are named after their app; another app may have the same name.
             val name = if (storage.find(kind, target.app) == null) target.app else target.packageName
-            storage.put(kind, name, mapOf("package" to target.packageName, "enabled" to "false"))
+            storage.put(kind, name, mapOf(Fields.PACKAGE to target.packageName, Fields.ENABLED to "false"))
         }
         notices.print(context.getString(TextR.string.message_notifications_hidden, target.app))
     }
@@ -322,7 +322,7 @@ constructor(
 
     /** Sets a per-app preference such as favorite or hidden. */
     fun setAppFlag(appId: String, field: String, value: Boolean) = launchAction {
-        storage.modify("app", appId) { it + (field to value.toString()) }
+        storage.modify(Kinds.APP, appId) { it + (field to value.toString()) }
     }
 
     fun saveEntry(

@@ -27,6 +27,8 @@ import org.jsoup.Jsoup
 import org.jsoup.parser.Parser
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
 
 /** Feeds and weather over HTTPS; feed results are cached in [state]. */
 class NetworkData(
@@ -101,7 +103,7 @@ class NetworkData(
 
     /** Fetches [entry] and saves it through [record]. */
     suspend fun feed(entry: Entry, announce: Boolean = true): String {
-        val url = requireNotNull(entry.fields["url"]) { "no feed URL" }
+        val url = requireNotNull(entry.fields[Fields.URL]) { "no feed URL" }
         val (body, charset) = download(url)
         // Parsing a big feed takes a while: not on the caller's (often the main) thread.
         val items = withContext(Dispatchers.Default) { render(entry, body, charset, url) }
@@ -113,10 +115,10 @@ class NetworkData(
         val document =
             Jsoup.parse(java.io.ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
         val items =
-            document.select(entry.fields["entryTag"].orEmpty().ifBlank { "item, entry" }).take(100)
-        val include = entry.fields["include"].orEmpty()
-        val exclude = entry.fields["exclude"].orEmpty()
-        val format = entry.fields["format"].orEmpty().ifBlank { "{title}\n{url}" }
+            document.select(entry.fields[Fields.ENTRY_TAG].orEmpty().ifBlank { "item, entry" }).take(100)
+        val include = entry.fields[Fields.INCLUDE].orEmpty()
+        val exclude = entry.fields[Fields.EXCLUDE].orEmpty()
+        val format = entry.fields[Fields.FORMAT].orEmpty().ifBlank { "{title}\n{url}" }
         val rendered =
             items.mapNotNull { item ->
                 val title = item.selectFirst("title")?.text().orEmpty()
@@ -130,7 +132,7 @@ class NetworkData(
                 val date =
                     item
                         .selectFirst(
-                            entry.fields["dateTag"].orEmpty().ifBlank {
+                            entry.fields[Fields.DATE_TAG].orEmpty().ifBlank {
                                 "pubDate, published, updated"
                             }
                         )
@@ -294,8 +296,8 @@ class RefreshWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         return try {
             var failures = 0
             dependencies.storage
-                .list("rss")
-                .filter { it.fields["enabled"] != "false" }
+                .list(Kinds.RSS)
+                .filter { it.fields[Fields.ENABLED] != "false" }
                 .forEach {
                     try {
                         network.feed(it)

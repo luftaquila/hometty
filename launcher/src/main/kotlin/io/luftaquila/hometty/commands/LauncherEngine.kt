@@ -9,6 +9,9 @@ import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsStore
 import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.runtime.AppCatalog
 import javax.inject.Inject
 import javax.inject.Provider
@@ -89,9 +92,9 @@ constructor(
     /** Names on the launcher's PATH that are not commands: aliases, then apps. */
     private suspend fun FlowCollector<CommandEvent>.pathTail(argv: List<String>) {
         val name = argv.first()
-        val alias = entries.find("alias", name)
+        val alias = entries.find(Kinds.ALIAS, name)
         if (alias != null) {
-            emit(CommandEvent.Exec(Shell.alias(alias.name, alias.fields["command"].orEmpty())))
+            emit(CommandEvent.Exec(Shell.alias(alias.name, alias.fields[Fields.COMMAND].orEmpty())))
             return
         }
         val catalog = catalog.get()
@@ -100,10 +103,9 @@ constructor(
         // A package name opens that app; an unquoted name arrives as words, joined here.
         val app = catalog.find(if (catalog.apps.value.any { it.packageName == name }) name else query)
         // A hidden app opens only through apps launch.
-        if (entries.find("app", app.id)?.fields?.get("hidden") == "true") throw CommandNotFoundException(name)
-        catalog.launch(app)
-        if (settings.snapshot()[Settings.showLaunches])
-            emit(CommandEvent.Output("→ ${app.label} (${app.packageName})"))
+        if (AppPrefs.hidden(entries.find(Kinds.APP, app.id)?.fields)) throw CommandNotFoundException(name)
+        val line = catalog.launch(app)
+        if (settings.snapshot()[Settings.showLaunches]) emit(CommandEvent.Output(line))
     }
 
     /** [message] as `command: problem` unless it names its command or hometty. */

@@ -42,6 +42,7 @@ import io.luftaquila.hometty.ui.settings.SettingsLink
 import io.luftaquila.hometty.ui.settings.SettingsSearch
 import io.luftaquila.hometty.ui.settings.TogglePreference
 import io.luftaquila.hometty.ui.settings.promptPreview
+import io.luftaquila.hometty.runtime.labelOf
 import kotlinx.coroutines.launch
 
 @Composable
@@ -117,11 +118,11 @@ fun CollectionScreen(model: HomeViewModel, kind: String) {
         // Aliases keep their compact name/command row; notes and URLs use a wider preview.
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
             items(records, key = { it.id }) { entry ->
-                val compact = kind == "alias"
+                val compact = kind == Kinds.ALIAS
                 Column(
                     Modifier.fillMaxWidth()
                         .combinedClickable(
-                            onClick = { if (entry.fields["locked"] != "true") editing = entry },
+                            onClick = { if (entry.fields[Fields.LOCKED] != "true") editing = entry },
                             onLongClick = { menuFor = entry.id },
                         )
                         .then(
@@ -169,24 +170,24 @@ fun CollectionScreen(model: HomeViewModel, kind: String) {
                                         },
                                     )
                                 when (kind) {
-                                    "alias" ->
+                                    Kinds.ALIAS ->
                                         action(TextR.string.label_use) {
                                             model.stageCommand(entry.name)
                                             model.navigate(Route.Home)
                                         }
-                                    "rss" ->
+                                    Kinds.RSS ->
                                         action(TextR.string.label_refresh) {
                                             model.runFromSettings(
                                                 "rss update ${Shell.quote(entry.name)}"
                                             )
                                         }
-                                    "note" ->
+                                    Kinds.NOTE ->
                                         action(TextR.string.label_copy) {
-                                            model.device.copy(entry.fields["text"].orEmpty())
+                                            model.device.copy(entry.fields[Fields.TEXT].orEmpty())
                                         }
                                 }
                                 // A locked note can be neither edited nor deleted.
-                                if (entry.fields["locked"] != "true") {
+                                if (entry.fields[Fields.LOCKED] != "true") {
                                     action(TextR.string.label_edit) { editing = entry }
                                     action(TextR.string.label_delete) { deleting = entry }
                                 }
@@ -197,7 +198,7 @@ fun CollectionScreen(model: HomeViewModel, kind: String) {
                         PreferenceValue(
                             entrySummary(entry, apps, textContext),
                             maxLines = 3,
-                            monospace = kind != "note",
+                            monospace = kind != Kinds.NOTE,
                         )
                 }
             }
@@ -254,9 +255,9 @@ private fun NotificationPreview(settings: SettingsSnapshot, app: String, fields:
     val size = settings[Settings.fontSize].sp
     val runs =
         NotificationLines.runs(
-            fields["format"].orEmpty().ifBlank { settings[Settings.notificationFormat] },
+            fields[Fields.FORMAT].orEmpty().ifBlank { settings[Settings.notificationFormat] },
             NotificationContent(
-                fields["package"].orEmpty(),
+                fields[Fields.PACKAGE].orEmpty(),
                 app,
                 context.getString(TextR.string.notification_sample_title),
                 context.getString(TextR.string.notification_sample_text),
@@ -264,7 +265,7 @@ private fun NotificationPreview(settings: SettingsSnapshot, app: String, fields:
         )
     val time = remember { java.time.LocalTime.now().format(TerminalNotices.TIME) }
     // A rule's color colors the whole text; without one the app name takes the accent.
-    val ruleColor = fields["color"].orEmpty().isNotBlank()
+    val ruleColor = fields[Fields.COLOR].orEmpty().isNotBlank()
     val text = buildAnnotatedString {
         withStyle(SpanStyle(color = color(NotificationLines.timeColor(settings)))) { append(time) }
         append(" ")
@@ -293,7 +294,7 @@ private fun NotificationPreview(settings: SettingsSnapshot, app: String, fields:
             text,
             // A half-typed color code shows the terminal's text color until it is complete.
             color =
-                runCatching { color(fields["color"].orEmpty()) }
+                runCatching { color(fields[Fields.COLOR].orEmpty()) }
                     .getOrElse { color(settings[Settings.foreground]) },
             fontFamily = family,
             fontSize = size,
@@ -341,20 +342,20 @@ private fun entrySummary(
 ): String =
     when (entry.kind) {
         // The rule is named after its app: say whether it is off and which package it is.
-        "notificationRule" -> {
-            val packageName = entry.fields["package"].orEmpty()
+        Kinds.NOTIFICATION_RULE -> {
+            val packageName = entry.fields[Fields.PACKAGE].orEmpty()
             listOfNotNull(
                     context.getString(TextR.string.notification_rule_hidden)
-                        .takeIf { entry.fields["enabled"] == "false" },
+                        .takeIf { entry.fields[Fields.ENABLED] == "false" },
                     context.getString(TextR.string.apps_unavailable)
-                        .takeIf { apps.none { it.packageName == packageName } },
+                        .takeIf { apps.labelOf(packageName) == null },
                     packageName,
                 )
                 .joinToString(" · ")
         }
-        "alias" -> entry.fields["command"].orEmpty()
-        "note" -> entry.fields["text"].orEmpty()
-        "rss" -> entry.fields["url"].orEmpty()
+        Kinds.ALIAS -> entry.fields[Fields.COMMAND].orEmpty()
+        Kinds.NOTE -> entry.fields[Fields.TEXT].orEmpty()
+        Kinds.RSS -> entry.fields[Fields.URL].orEmpty()
         else -> ""
     }.ifBlank { context.getString(TextR.string.editor_no_details) }
 
@@ -444,11 +445,11 @@ private fun EntryDialog(
                             shape = RoundedCornerShape(14.dp),
                         )
                     }
-                    if (spec.kind == "notificationRule" && values["enabled"] != "false")
+                    if (spec.kind == Kinds.NOTIFICATION_RULE && values[Fields.ENABLED] != "false")
                         item {
                             NotificationPreview(
                                 settings,
-                                apps.firstOrNull { it.packageName == values["package"] }?.label
+                                apps.labelOf(values[Fields.PACKAGE])
                                     ?: context.getString(TextR.string.notification_sample_app),
                                 values,
                             )
@@ -465,7 +466,7 @@ private fun EntryDialog(
                                     values[field.key].toBoolean(),
                                     { update(field.key, it.toString()) },
                                 )
-                            field.key == "package" -> {
+                            field.key == Fields.PACKAGE -> {
                                 val chosen = values[field.key].orEmpty()
                                 PreferenceRow(
                                     context.getString(TextR.string.apps_choose_one),
@@ -473,7 +474,7 @@ private fun EntryDialog(
                                         chosen.isBlank() ->
                                             context.getString(TextR.string.apps_none_selected)
                                         else ->
-                                            apps.firstOrNull { it.packageName == chosen }?.label
+                                            apps.labelOf(chosen)
                                                 ?: context.getString(TextR.string.apps_unavailable)
                                     },
                                     Modifier.testTag("entryApps"),
@@ -492,11 +493,11 @@ private fun EntryDialog(
                                     label = { Text(context.text(field.label)) },
                                     // A blank rule format uses the format setting.
                                     placeholder =
-                                        if (spec.kind == "notificationRule" && field.key == "format")
+                                        if (spec.kind == Kinds.NOTIFICATION_RULE && field.key == Fields.FORMAT)
                                             { { Text(settings[Settings.notificationFormat]) } }
                                         else null,
                                     minLines =
-                                        if (field.key in setOf("command", "text", "format")) 3
+                                        if (field.key in setOf(Fields.COMMAND, Fields.TEXT, Fields.FORMAT)) 3
                                         else 1,
                                     modifier =
                                         Modifier.fillMaxWidth()
@@ -513,7 +514,7 @@ private fun EntryDialog(
                             }
                         }
                     }
-                    if (spec.kind in setOf("notificationRule", "rss"))
+                    if (spec.kind in setOf(Kinds.NOTIFICATION_RULE, Kinds.RSS))
                         item {
                             TogglePreference(
                                 context.getString(TextR.string.editor_test_pattern),
@@ -533,7 +534,7 @@ private fun EntryDialog(
                                     Text(
                                         runCatching {
                                                 val pattern =
-                                                    values["pattern"] ?: values["include"].orEmpty()
+                                                    values[Fields.INCLUDE].orEmpty()
                                                 if (pattern.isBlank())
                                                     context.getString(TextR.string.label_no_pattern)
                                                 else
@@ -566,7 +567,7 @@ private fun EntryDialog(
         AppPicker(apps, values[key]?.takeIf { it.isNotBlank() }, onDismiss = { picker = null }) {
             selected ->
             update(key, selected)
-            if (name.isBlank()) name = apps.firstOrNull { it.packageName == selected }?.label.orEmpty()
+            if (name.isBlank()) name = apps.labelOf(selected).orEmpty()
             picker = null
         }
     }
@@ -598,11 +599,11 @@ fun AppsScreen(model: HomeViewModel) {
     var query by rememberSaveable { mutableStateOf("") }
     var selected by remember { mutableStateOf<io.luftaquila.hometty.platform.DeviceAccess.App?>(null) }
     var jumping by remember { mutableStateOf(false) }
+    val stored = remember(entries) { entries.filter { it.kind == Kinds.APP }.associateBy { it.name } }
     Column(Modifier.fillMaxSize()) {
         val collator = remember { java.text.Collator.getInstance() }
         val visible =
             apps.filter { SearchIndex.score(query, it.label + " " + it.packageName) > 0 }
-        val stored = entries.filter { it.kind == "app" }.associateBy { it.name }
         fun fields(app: io.luftaquila.hometty.platform.DeviceAccess.App) = stored[app.id]?.fields.orEmpty()
         fun launches(app: io.luftaquila.hometty.platform.DeviceAccess.App) = AppLaunches.count(fields(app))
         val byName =
@@ -610,7 +611,7 @@ fun AppsScreen(model: HomeViewModel) {
         // Favorites first, then sections by name or every app by launches.
         val sections =
             buildList {
-                val favorites = visible.filter { fields(it)["favorite"] == "true" }
+                val favorites = visible.filter { AppPrefs.favorite(fields(it)) }
                 if (byLaunches) {
                     if (favorites.isNotEmpty())
                         add(
@@ -708,7 +709,7 @@ fun AppsScreen(model: HomeViewModel) {
                                             launches,
                                         )
                                     )
-                                    if (fields["hidden"] == "true")
+                                    if (AppPrefs.hidden(fields))
                                         add(context.getString(TextR.string.apps_hidden))
                                     if (app.user != android.os.Process.myUserHandle())
                                         add(context.getString(TextR.string.apps_profile))
@@ -743,7 +744,7 @@ fun AppsScreen(model: HomeViewModel) {
             )
     }
     selected?.let { app ->
-        val fields = entries.firstOrNull { it.kind == "app" && it.name == app.id }?.fields.orEmpty()
+        val fields = stored[app.id]?.fields.orEmpty()
         AlertDialog(
             onDismissRequest = { selected = null },
             icon = { AppIcon(app) },
@@ -758,16 +759,16 @@ fun AppsScreen(model: HomeViewModel) {
                     )
                     TogglePreference(
                         context.getString(TextR.string.apps_favorite),
-                        fields["favorite"] == "true",
+                        AppPrefs.favorite(fields),
                         { value ->
-                            model.setAppFlag(app.id, "favorite", value)
+                            model.setAppFlag(app.id, Fields.FAVORITE, value)
                         },
                     )
                     TogglePreference(
                         context.getString(TextR.string.apps_hidden),
-                        fields["hidden"] == "true",
+                        AppPrefs.hidden(fields),
                         { value ->
-                            model.setAppFlag(app.id, "hidden", value)
+                            model.setAppFlag(app.id, Fields.HIDDEN, value)
                         },
                     )
                     SettingsLink(context.getString(TextR.string.label_info)) {

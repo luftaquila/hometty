@@ -30,19 +30,23 @@ object NotificationLines {
 
     private val placeholder = Regex("\\{(app|package|title|text|bigtext|subtext)\\}")
 
+    /** The rule among [rules] for the app [packageName]. */
+    fun ruleFor(rules: List<Entry>, packageName: String): Entry? =
+        rules.firstOrNull { it.fields[Fields.PACKAGE] == packageName }
+
     /** The terminal text for a notification; null when its rule or the defaults leave it out. */
     fun line(rule: Entry?, settings: SettingsSnapshot, content: NotificationContent): String? {
         if (rule == null && !settings[Settings.includeByDefault]) return null
         val fields = rule?.fields.orEmpty()
-        if (fields["enabled"] == "false") return null
-        val include = fields["include"].orEmpty()
-        val exclude = fields["exclude"].orEmpty()
+        if (fields[Fields.ENABLED] == "false") return null
+        val include = fields[Fields.INCLUDE].orEmpty()
+        val exclude = fields[Fields.EXCLUDE].orEmpty()
         val subject = "${content.title} ${content.bigText.ifEmpty { content.text }}"
         if (include.isNotBlank() && !Patterns.matches(include, subject)) return null
         if (exclude.isNotBlank() && Patterns.matches(exclude, subject)) return null
-        val format = fields["format"].orEmpty().ifBlank { settings[Settings.notificationFormat] }
+        val format = fields[Fields.FORMAT].orEmpty().ifBlank { settings[Settings.notificationFormat] }
         val runs = runs(format, content)
-        val color = fields["color"].orEmpty()
+        val color = fields[Fields.COLOR].orEmpty()
         if (color.isNotBlank()) return colored(runs.joinToString("") { it.text }, color)
         val app = appColor(settings)
         return runs.joinToString("") {

@@ -5,6 +5,9 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.core.Cli
 import io.luftaquila.hometty.core.EntryStore
 import io.luftaquila.hometty.core.Operand
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.resources.message
 import io.luftaquila.hometty.resources.text
 import io.luftaquila.hometty.runtime.AppCatalog
@@ -18,10 +21,10 @@ constructor(private val catalog: Provider<AppCatalog>, private val entries: Entr
     /** Candidates for the last word of [words]; a leading `hometty` is skipped. */
     suspend fun candidates(words: List<String>): List<String> {
         val command = if (words.firstOrNull() == "hometty") words.drop(1).ifEmpty { listOf("") } else words
-        val aliases = entries.list("alias").map { it.name }
-        val feeds = entries.list("rss").map { it.name }
+        val aliases = entries.list(Kinds.ALIAS).map { it.name }
+        val feeds = entries.list(Kinds.RSS).map { it.name }
         // Hidden apps are offered only to apps show, which brings them back.
-        val hidden = entries.list("app").filter { it.fields["hidden"] == "true" }.map { it.name }.toSet()
+        val hidden = AppPrefs.hiddenIds(entries.list(Kinds.APP))
         val unhiding = command.getOrNull(0) == "apps" && command.getOrNull(1) == "show"
         return Cli.complete(command) { kind ->
                 when (kind) {

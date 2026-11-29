@@ -7,6 +7,9 @@ import io.luftaquila.hometty.commands.CommandNames
 import io.luftaquila.hometty.core.AppNames
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.EntryStore
+import io.luftaquila.hometty.core.Kinds
+import io.luftaquila.hometty.core.Fields
+import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.runtime.AppCatalog
 import java.io.File
 import javax.inject.Inject
@@ -49,10 +52,10 @@ constructor(
                 usable(
                     Commands.all
                         .filter { it.name !in Commands.shellFunctions }
-                        .map { it.name } + "hometty" + entries.list("alias").map { it.name }
+                        .map { it.name } + "hometty" + entries.list(Kinds.ALIAS).map { it.name }
                 )
             // A hidden app does not open by its name; apps launch still opens it.
-            val hidden = entries.list("app").filter { it.fields["hidden"] == "true" }.map { it.name }.toSet()
+            val hidden = AppPrefs.hiddenIds(entries.list(Kinds.APP))
             val apps = catalog.apps.value.filter { it.id !in hidden }
             val appNames =
                 usable(apps.flatMap { AppNames.commands(it.label) } + apps.map { it.packageName }) -
