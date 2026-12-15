@@ -1,0 +1,1 @@
+The FOSS build includes all launcher features without Google Play Billing. You can support development through GitHub Sponsors.
