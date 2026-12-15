@@ -13,6 +13,9 @@ import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
+import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,7 +30,8 @@ object Products {
 }
 
 /** Google Play donations, consumed once paid so they can repeat. */
-class Purchases(context: Context) {
+@Singleton
+class Purchases @Inject constructor(@ApplicationContext context: Context) {
     sealed interface Event {
         data object Thanks : Event
 

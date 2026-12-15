@@ -28,7 +28,6 @@ android {
         compose = true
         buildConfig = true
     }
-    // Play upload key from Gradle properties; without it the release build is unsigned.
     val uploadStoreFile = providers.gradleProperty("homettyUploadStoreFile").orNull
     signingConfigs {
         if (uploadStoreFile != null) {
@@ -38,6 +37,19 @@ android {
                 keyAlias = providers.gradleProperty("homettyUploadKeyAlias").get()
                 keyPassword = providers.gradleProperty("homettyUploadKeyPassword").get()
             }
+        }
+    }
+    flavorDimensions += "distribution"
+    productFlavors {
+        create("play") {
+            dimension = "distribution"
+            isDefault = true
+            if (uploadStoreFile != null) {
+                signingConfig = signingConfigs.getByName("upload")
+            }
+        }
+        create("foss") {
+            dimension = "distribution"
         }
     }
     buildTypes {
@@ -50,7 +62,6 @@ android {
             manifestPlaceholders["appLabel"] = "hometty"
             isMinifyEnabled = true
             isShrinkResources = true
-            if (uploadStoreFile != null) signingConfig = signingConfigs.getByName("upload")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
     }
@@ -62,6 +73,11 @@ android {
         // LocalContext strings cannot go stale: resource changes recreate MainActivity.
         warning += "LocalContextGetResourceValueCall"
     }
+}
+
+androidComponents.beforeVariants(androidComponents.selector().withFlavor("distribution" to "foss")) {
+    it.dependenciesInfo.includeInApk = false
+    it.dependenciesInfo.includeInBundle = false
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -79,6 +95,7 @@ dependencies {
     implementation(libs.compose.material)
     implementation(libs.activity)
     implementation(libs.lifecycle)
+    "playImplementation"(libs.billing.ktx)
     implementation(libs.hilt)
     ksp(libs.hilt.compiler)
     androidTestImplementation(platform(libs.compose.bom))

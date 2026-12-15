@@ -37,11 +37,7 @@
   <string name="delete_entry_title">"Delete %1$s?"</string>
   <string name="donate_desc">"Donations go toward improving the app"</string>
   <string name="donate_headline">"Every feature is free"</string>
-  <string name="donate_large">"A big thank you"</string>
-  <string name="donate_medium">"A lunch"</string>
-  <string name="donate_small">"A coffee"</string>
   <string name="donate_summary">"Support development"</string>
-  <string name="donate_thanks">"Thank you for your support"</string>
   <string name="donate_title">"Donate"</string>
   <string name="error_boolean">"expected true or false"</string>
   <string name="error_choice">"expected one of: %1$s"</string>
@@ -196,8 +192,6 @@
   <string name="message_note_locked">"%1$s: note is locked"</string>
   <string name="message_unsupported_url_scheme">"%1$s: unsupported scheme"</string>
   <string name="message_on_off_expected">"expected on or off"</string>
-  <string name="purchase_failed">"The payment did not go through"</string>
-  <string name="purchase_unavailable">"Can't reach the Play Store"</string>
   <string name="shell_exited">"[process exited: %1$s] Tap to start a new shell"</string>
   <string name="shell_starting">"Starting shell…"</string>
   <plurals name="settings_count">

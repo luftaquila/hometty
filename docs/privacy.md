@@ -2,7 +2,7 @@
 
 Effective: 2026-11-27
 
-hometty is a home screen launcher developed by luftaquila. It has no ads or hometty accounts. The app does not send your contacts, notifications, notes or shell history to a developer-operated server. Optional network features and Google Play billing communicate with the services described below.
+hometty is a home screen launcher developed by luftaquila. It has no ads or hometty accounts. The app does not send your contacts, notifications, notes or shell history to a developer-operated server. Optional network features and donations use the services described below.
 
 **On the device**
 
@@ -18,7 +18,8 @@ hometty is a home screen launcher developed by luftaquila. It has no ads or home
 
 **Payments**
 
-- Optional donations are processed by Google Play. hometty receives purchase status and purchase tokens to complete transactions, but does not receive your card or bank details. Google Play's billing library also sends billing diagnostics to Google. Google handles this information under its [Privacy Policy](https://policies.google.com/privacy).
+- Both versions can open GitHub Sponsors in your browser. Donations there are handled by GitHub under its [Privacy Statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+- Only the Play version includes Google Play Billing. If you donate through Google Play, hometty receives purchase status and purchase tokens to complete transactions, but does not receive your card or bank details. Google Play's billing library also sends billing diagnostics to Google. Google handles this information under its [Privacy Policy](https://policies.google.com/privacy).
 - The developer can access transaction reports provided by Play Console. Contact us about a purchase or use Google Play's purchase support tools.
 
 **Contact**

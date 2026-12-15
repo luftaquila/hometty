@@ -204,7 +204,8 @@ class SettingsTest : LauncherTest() {
         compose.runOnUiThread { model.back() }
         compose.onNodeWithText(context.getString(TextR.string.donate_title)).performClick()
         compose.onNodeWithText(context.getString(TextR.string.donate_headline)).assertExists()
-        compose.onNodeWithText(context.getString(TextR.string.donate_small)).assertExists()
+        val play = compose.onNodeWithText("Google Play")
+        if (BuildConfig.FLAVOR == "play") play.assertExists() else play.assertDoesNotExist()
         compose.onNodeWithText("GitHub Sponsors").assertExists()
     }
 

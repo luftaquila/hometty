@@ -1,0 +1,8 @@
+<resources>
+  <string name="donate_large">"큰 응원"</string>
+  <string name="donate_medium">"점심 한 끼"</string>
+  <string name="donate_small">"커피 한 잔"</string>
+  <string name="donate_thanks">"후원해 주셔서 감사합니다"</string>
+  <string name="purchase_failed">"결제를 완료하지 못했습니다"</string>
+  <string name="purchase_unavailable">"Play 스토어에 연결할 수 없습니다"</string>
+</resources>

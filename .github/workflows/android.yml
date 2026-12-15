@@ -25,11 +25,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: sdkmanager 'platforms;android-37.2' 'build-tools;37.0.0' 'ndk;28.2.13676358' 'cmake;3.22.1'
       - run: python3 scripts/verify_translations.py
-      - run: ./gradlew :core:test :data:testDebugUnitTest :platform:testDebugUnitTest :terminal:testDebugUnitTest :launcher:testDebugUnitTest :launcher:lintDebug :launcher:assembleDebug :launcher:assembleRelease
       - run: >-
-          python3 scripts/verify_apk.py launcher/build/outputs/apk/debug/launcher-debug.apk
-          --readelf "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
-          --zipalign "$ANDROID_HOME/build-tools/37.0.0/zipalign"
+          ./gradlew :core:test :data:testDebugUnitTest :platform:testDebugUnitTest :terminal:testDebugUnitTest
+          :launcher:testPlayDebugUnitTest :launcher:testFossDebugUnitTest
+          :launcher:lintPlayDebug :launcher:lintFossDebug :launcher:assembleDebug :launcher:assembleRelease
+      - run: |
+          for flavor in play foss; do
+            for type in debug release; do
+              python3 scripts/verify_apk.py launcher/build/outputs/apk/"$flavor"/"$type"/*.apk \
+                --flavor "$flavor" \
+                --readelf "$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf" \
+                --zipalign "$ANDROID_HOME/build-tools/37.0.0/zipalign"
+            done
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,6 +50,9 @@ jobs:
   emulator:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    strategy:
+      matrix:
+        flavor: [Play, Foss]
     steps:
       # The emulator's 6 GB data partition does not fit beside the runner's preinstalled tools.
       - run: |
@@ -67,7 +78,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       # Finish compilation and release its Gradle process before the emulator uses RAM.
-      - run: ./gradlew :launcher:assembleDebug :launcher:assembleDebugAndroidTest --max-workers=2 --no-daemon
+      - run: >-
+          ./gradlew :launcher:assemble${{ matrix.flavor }}Debug
+          :launcher:assemble${{ matrix.flavor }}DebugAndroidTest --max-workers=2 --no-daemon
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           # API 37 has no plain google_apis image; this one also runs with 16 KB pages.
@@ -86,11 +99,11 @@ jobs:
             -e 's/^hw.lcd.height=.*/hw.lcd.height=1200/'
             -e 's/^hw.lcd.density=.*/hw.lcd.density=210/'
             "$ANDROID_AVD_HOME/test.avd/config.ini"
-          script: ./gradlew :launcher:connectedDebugAndroidTest --max-workers=2 --no-daemon '-Dorg.gradle.jvmargs=-Xmx1g -Dfile.encoding=UTF-8'
+          script: ./gradlew :launcher:connected${{ matrix.flavor }}DebugAndroidTest --max-workers=2 --no-daemon '-Dorg.gradle.jvmargs=-Xmx1g -Dfile.encoding=UTF-8'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: device-tests
+          name: device-tests-${{ matrix.flavor }}
           path: |
             launcher/build/reports/androidTests/
             launcher/build/outputs/androidTest-results/
