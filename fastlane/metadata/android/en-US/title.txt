@@ -1,1 +1,1 @@
-hometty
+hometty - CLI Shell Launcher

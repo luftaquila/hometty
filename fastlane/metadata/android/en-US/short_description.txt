@@ -1,1 +1,1 @@
-Launch apps and run shell commands from your Android home screen
+A launcher where your home screen is a shell. No ads. Every feature is free.
