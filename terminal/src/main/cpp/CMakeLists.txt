@@ -1,6 +1,12 @@
 cmake_minimum_required(VERSION 3.22.1)
 project(hometty_terminal LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
+if(ANDROID AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+    get_filename_component(TOOLCHAIN_ROOT "${CMAKE_SYSROOT}" DIRECTORY)
+    add_compile_options(-fdebug-compilation-dir=.
+        "-fdebug-prefix-map=${CMAKE_CURRENT_SOURCE_DIR}=."
+        "-fdebug-prefix-map=${TOOLCHAIN_ROOT}=ndk")
+endif()
 file(GLOB VTERM_SOURCES CONFIGURE_DEPENDS vendor/libvterm/src/*.c)
 add_library(homettyterminal SHARED native.cpp ${VTERM_SOURCES})
 target_include_directories(homettyterminal PRIVATE vendor/libvterm/include vendor/libvterm/src)
