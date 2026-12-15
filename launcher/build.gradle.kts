@@ -50,6 +50,7 @@ android {
         }
         create("foss") {
             dimension = "distribution"
+            proguardFile("proguard-rules.pro")
         }
     }
     buildTypes {
