@@ -1,0 +1,10 @@
+hometty turns your home screen into a terminal. Type an app name and press Enter to open it. Press Tab to complete a name, or give a favorite app a short alias.
+
+The built-in BusyBox ash shell supports pipes, redirection and command history. Search files with grep, edit them with vi, or type help to explore the launcher commands.
+
+• Read and filter notifications in the terminal with notification access enabled.
+• Show the time, battery, memory, storage and weather above the prompt.
+• Keep notes, follow RSS feeds and use the calculator.
+• Type config to change colors, fonts and the terminal toolbar or back up your settings.
+
+All features are free. No ads or account required.
