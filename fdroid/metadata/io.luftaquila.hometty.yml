@@ -9,7 +9,7 @@ IssueTracker: https://github.com/luftaquila/hometty/issues
 Changelog: https://github.com/luftaquila/hometty/releases
 Donate: https://github.com/sponsors/luftaquila
 
-Name: hometty
+Name: hometty - CLI Shell Launcher
 
 RepoType: git
 Repo: https://github.com/luftaquila/hometty.git
@@ -17,7 +17,7 @@ Repo: https://github.com/luftaquila/hometty.git
 Builds:
   - versionName: 0.5.1
     versionCode: 14
-    commit: 841ec1505cacaa4abe506a89e60b0c6fa0183703
+    commit: d74fa47538c8ea6815c297bdca81635d2734d0c8
     subdir: launcher
     gradle:
       - foss
