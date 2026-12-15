@@ -7,7 +7,13 @@ import xml.etree.ElementTree as ET
 root = Path(__file__).resolve().parents[1]
 
 def read(locale):
-    return {node.attrib['name']: node for node in ET.parse(root / f'resources/src/main/res/{locale}/strings.xml').getroot()}
+    strings = {}
+    for source in ('resources/src/main', 'launcher/src/play'):
+        for node in ET.parse(root / source / 'res' / locale / 'strings.xml').getroot():
+            key = node.attrib['name']
+            assert key not in strings, f'Duplicate resource: {key}'
+            strings[key] = node
+    return strings
 
 english, korean = read('values'), read('values-ko')
 assert english.keys() == korean.keys(), 'Locale key sets differ'

@@ -1,0 +1,8 @@
+<resources>
+  <string name="donate_large">"A big thank you"</string>
+  <string name="donate_medium">"A lunch"</string>
+  <string name="donate_small">"A coffee"</string>
+  <string name="donate_thanks">"Thank you for your support"</string>
+  <string name="purchase_failed">"The payment did not go through"</string>
+  <string name="purchase_unavailable">"Can't reach the Play Store"</string>
+</resources>

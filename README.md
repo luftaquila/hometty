@@ -36,8 +36,8 @@ Requires JDK 26, Python 3.12+, `patch`, and the Android SDK with NDK 28.2.136763
 
 ```sh
 ./gradlew :launcher:assembleDebug                  # debug APK
-./gradlew :core:test :launcher:testDebugUnitTest   # unit tests
-./gradlew :launcher:connectedDebugAndroidTest      # device tests
+./gradlew :core:test :launcher:testFossDebugUnitTest # unit tests
+./gradlew :launcher:connectedFossDebugAndroidTest    # device tests
 ```
 
 The first build downloads and compiles BusyBox using the pinned [build recipe](busybox/README.md).

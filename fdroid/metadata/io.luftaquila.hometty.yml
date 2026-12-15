@@ -1,0 +1,34 @@
+Categories:
+  - Development
+  - Launcher
+License: MIT
+AuthorName: luftaquila
+WebSite: https://luftaquila.github.io/hometty/
+SourceCode: https://github.com/luftaquila/hometty
+IssueTracker: https://github.com/luftaquila/hometty/issues
+Changelog: https://github.com/luftaquila/hometty/releases
+Donate: https://github.com/sponsors/luftaquila
+
+Name: hometty - CLI Shell Launcher
+
+RepoType: git
+Repo: https://github.com/luftaquila/hometty.git
+
+Builds:
+  - versionName: 0.5.1
+    versionCode: 14
+    commit: d74fa47538c8ea6815c297bdca81635d2734d0c8
+    subdir: launcher
+    gradle:
+      - foss
+    prebuild:
+      - python3 ../busybox/build.py --prepare-only --ndk "$$NDK$$" --output ../terminal/build/busybox
+      - cd ../terminal/build/busybox
+      - rm -r downloads source/busybox/{testsuite,shell/ash_test,shell/hush_test}
+        source/pcre/testdata source/selinux/libsepol/fuzz
+    ndk: 28.2.13676358
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 0.5.1
+CurrentVersionCode: 14

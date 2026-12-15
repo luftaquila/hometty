@@ -179,10 +179,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--ndk', required=True, type=Path)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--prepare-only', action='store_true',
+                        help='Prepare patched sources for scanning without compiling them')
     args = parser.parse_args()
     ndk = args.ndk.resolve()
     output = args.output.resolve()
     source = prepare(output, ndk)
+    if args.prepare_only:
+        return
     bundle_source(source, output)
     subprocess.run([
         str(ndk / 'ndk-build'),
