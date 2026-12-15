@@ -18,7 +18,7 @@ Binaries: https://github.com/luftaquila/hometty/releases/download/v%v/hometty-%v
 Builds:
   - versionName: 0.5.2
     versionCode: 15
-    commit: 7e75d50f7c83ae6c50ee28cd653e067e68af07ee
+    commit: 4b26965f0f06ae2e0b0d3a9531a71f0740e2d547
     subdir: launcher
     gradle:
       - foss
