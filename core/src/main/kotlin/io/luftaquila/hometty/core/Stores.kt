@@ -52,9 +52,8 @@ object StateNames {
     /** Epoch milliseconds of the last successful fetch. */
     fun feedUpdated(feedId: String) = "rss.$feedId.updated"
 
-    /** Comma-separated hashes of the items already printed in the terminal. */
-    fun feedShown(feedId: String) = "rss.$feedId.shown"
-
+    /** Comma-separated hashes of the ids of items earlier fetches had. */
+    fun feedSeen(feedId: String) = "rss.$feedId.seen"
 }
 
 @Serializable
