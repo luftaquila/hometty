@@ -16,6 +16,51 @@ class FeedItemsTest {
         )
 
     @Test
+    fun atomEntriesLinkToThePageAndNotToTheirFeedCopy() {
+        // Blogger lists the API addresses first.
+        val blogger =
+            """
+            <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+              <id>tag:blogger.com,1999:blog-1.post-2</id><title type="text">Post</title>
+              <link rel="edit" type="application/atom+xml" href="https://www.blogger.com/feeds/1/posts/default/2"/>
+              <link rel="self" type="application/atom+xml" href="https://www.blogger.com/feeds/1/posts/default/2"/>
+              <link rel="alternate" type="text/html" href="https://blog.example.com/post.html" title="Post"/>
+            </entry></feed>
+            """
+        assertEquals("Post\nhttps://blog.example.com/post.html", items(blogger).single().text)
+        // A link without rel is the page; a relative one starts from the feed's address.
+        val relative =
+            """<feed><entry><title>Post</title><link rel="self" href="/api/1"/><link href="/posts/1"/></entry></feed>"""
+        assertEquals("Post\nhttps://example.com/posts/1", items(relative).single().text)
+        val none = """<feed><entry><title>Post</title><link rel="self" href="/api/1"/></entry></feed>"""
+        assertEquals("Post\n", items(none).single().text)
+    }
+
+    @Test
+    fun rssItemsLinkToTheirPage() {
+        val rss =
+            """
+            <rss xmlns:atom="http://www.w3.org/2005/Atom"><channel><item>
+              <title>Post</title><atom:link rel="self" href="https://example.com/api/1"/>
+              <link>https://example.com/posts/1</link>
+            </item></channel></rss>
+            """
+        assertEquals("Post\nhttps://example.com/posts/1", items(rss).single().text)
+    }
+
+    @Test
+    fun aRepublishedEntryKeepsItsOwnTitleAndLink() {
+        val planet =
+            """
+            <feed xmlns="http://www.w3.org/2005/Atom"><entry>
+              <source><id>origin</id><title>Origin</title><link href="https://origin.example.com/"/></source>
+              <id>post</id><title>Post</title><link href="https://example.com/posts/1"/>
+            </entry></feed>
+            """
+        assertEquals(NetworkData.Item("post", "Post\nhttps://example.com/posts/1"), items(planet).single())
+    }
+
+    @Test
     fun aFormatChangesTheTextButNotTheId() {
         val atom = "<feed><entry><id>tag:1</id><title>Post</title><link href=\"https://example.com/1\"/></entry></feed>"
         assertEquals(NetworkData.Item("tag:1", "Post\nhttps://example.com/1"), items(atom).single())

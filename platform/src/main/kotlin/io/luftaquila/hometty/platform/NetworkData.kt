@@ -256,13 +256,14 @@ class NetworkData(
             val format = entry.fields[Fields.FORMAT].orEmpty().ifBlank { "{title}\n{url}" }
             val rendered =
                 items.mapNotNull { item ->
-                    val title = item.selectFirst("title")?.text().orEmpty()
+                    val title = item.selectFirst("> title")?.text().orEmpty()
                     val description =
-                        item.selectFirst("description, summary, content")?.text().orEmpty()
+                        item.selectFirst("> description, > summary, > content")?.text().orEmpty()
+                    // Atom also links the feed's own copy of the entry, comments and the like, each with its rel.
                     val link =
                         item
-                            .selectFirst("link")
-                            ?.let { it.attr("href").ifBlank { it.text() } }
+                            .selectFirst("> link:not([rel]), > link[rel=alternate]")
+                            ?.let { it.absUrl("href").ifBlank { it.attr("href") }.ifBlank { it.text() } }
                             .orEmpty()
                     val date =
                         item
