@@ -174,7 +174,9 @@ fun StatusLinesDialog(
                         TextButton(
                             onClick = {
                                 saving = true
-                                model.updateSettings(mapOf(Settings.statusLines.key to format, Settings.statusAppearance.key to encoded)) {
+                                val style = mapOf(Settings.statusAppearance.key to encoded)
+                                    .filterValues { it != settings[Settings.statusAppearance] }
+                                model.updateSettings(style + (Settings.statusLines.key to format)) {
                                     saving = false
                                     if (it) dismiss()
                                 }
@@ -249,8 +251,8 @@ private fun StatusColorField(label: String, value: String?, inherited: String, t
         value.orEmpty(), { change(it.ifEmpty { null }) },
         Modifier.fillMaxWidth().testTag(tag), label = { Text(label) },
         placeholder = { Text(inherited) }, singleLine = true,
-        isError = value != null && !value.matches(colorPattern),
-        supportingText = { Text(context.getString(TextR.string.status_color_help, inherited)) },
+        isError = value != null && !Themes.isColor(value),
+        supportingText = { Text(context.getString(TextR.string.status_color_help, inherited, Themes.colorNames.joinToString())) },
         trailingIcon = {
             if (value != null) IconButton(
                 onClick = { change(null) },

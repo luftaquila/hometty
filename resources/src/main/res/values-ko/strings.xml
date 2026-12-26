@@ -511,7 +511,7 @@
   <string name="status_overflow_wrap">"자동 줄바꿈"</string>
   <string name="status_overflow_ellipsis">"말줄임"</string>
   <string name="status_overflow_clip">"잘라내기"</string>
-  <string name="status_color_help">"비우면 %1$s. 색상은 #RRGGBB 또는 #RRGGBBAA."</string>
+  <string name="status_color_help">"비우면 %1$s. 색상은 #RRGGBB, #RRGGBBAA 또는 %2$s."</string>
   <string name="status_default_left">"기본값 (왼쪽)"</string>
   <string name="status_default_clip">"기본값 (잘라내기)"</string>
   <string name="status_clear_color">"개별 색상 설정 지우기"</string>

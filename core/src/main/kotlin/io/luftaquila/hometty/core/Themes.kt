@@ -216,6 +216,22 @@ object Themes {
 
     fun palette(snapshot: SettingsSnapshot): List<String> = presets.getValue(base(snapshot)).palette
 
+    /** Palette entries 1 to 6 by name. */
+    private val hues = listOf("red", "green", "yellow", "blue", "magenta", "cyan")
+
+    /** Names a status line color can have instead of [colorPattern]. */
+    val colorNames = listOf("accent") + hues
+
+    fun isColor(value: String): Boolean = value in colorNames || value.matches(colorPattern)
+
+    /** [value] itself, or the color the theme in use gives that name. */
+    fun resolve(value: String, snapshot: SettingsSnapshot): String =
+        when (value) {
+            "accent" -> accent(snapshot)
+            in hues -> palette(snapshot)[hues.indexOf(value) + 1]
+            else -> value
+        }
+
     fun cursor(snapshot: SettingsSnapshot): String =
         selected(snapshot)?.let { presets.getValue(it).cursor }
             ?: snapshot[Settings.foreground]

@@ -1,8 +1,11 @@
 package io.luftaquila.hometty
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import io.luftaquila.hometty.core.Themes
 import io.luftaquila.hometty.core.get
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.text
@@ -97,6 +100,38 @@ class StatusLinesTest : LauncherTest() {
         val status = compose.onNodeWithTag("statusLines").fetchSemanticsNode().boundsInRoot
         val terminal = compose.onNodeWithTag("terminalSurface").fetchSemanticsNode().boundsInRoot
         assertTrue(status.bottom <= terminal.top)
+    }
+
+    @Test
+    fun defaultStatusColorsFollowTheTheme(): Unit = runBlocking {
+        homeTerminal()
+        storage.reset("terminal.statusAppearance")
+        // Solid blocks: thin strokes on a small screen blend with the background.
+        storage.set("terminal.statusLines", "████")
+        for (theme in listOf("dracula", "tern_light")) {
+            storage.update(Themes.values(theme))
+            val accent = color(Themes.accent(storage.snapshot())).toArgb()
+            compose.waitUntil(5000) {
+                compose.onAllNodesWithTag("statusLines").fetchSemanticsNodes().isNotEmpty() &&
+                    compose.onNodeWithTag("statusLines").captureToImage().toPixelMap().let { pixels ->
+                        (0 until pixels.height).any { y -> (0 until pixels.width).any { x -> pixels[x, y].toArgb() == accent } }
+                    }
+            }
+        }
+    }
+
+    @Test
+    fun editingOnlyTheStatusTextKeepsTheDefaultStyle(): Unit = runBlocking {
+        storage.reset("terminal.statusAppearance")
+        val model = model
+        compose.runOnUiThread { model.navigate(Route.SettingsPage("terminal")) }
+        compose.onNodeWithTag("settingsList").performScrollToNode(hasTestTag("setting:terminal.statusLines"))
+        compose.onNodeWithTag("setting:terminal.statusLines").performClick()
+        compose.onNodeWithTag("statusFormat").performTextReplacement("my {time}")
+        compose.onNodeWithTag("statusSave").performClick()
+        compose.waitUntil(5000) { compose.onAllNodesWithTag("statusFormat").fetchSemanticsNodes().isEmpty() }
+        assertEquals("my {time}", storage.snapshot().string("terminal.statusLines"))
+        assertFalse("terminal.statusAppearance" in storage.snapshot().values)
     }
 
     @Test

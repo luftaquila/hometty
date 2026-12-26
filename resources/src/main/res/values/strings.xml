@@ -514,7 +514,7 @@
   <string name="status_overflow_wrap">"Wrap"</string>
   <string name="status_overflow_ellipsis">"Ellipsis"</string>
   <string name="status_overflow_clip">"Clip"</string>
-  <string name="status_color_help">"Empty: %1$s. Color: #RRGGBB or #RRGGBBAA."</string>
+  <string name="status_color_help">"Empty: %1$s. Color: #RRGGBB, #RRGGBBAA or %2$s."</string>
   <string name="status_default_left">"Default (left)"</string>
   <string name="status_default_clip">"Default (clip)"</string>
   <string name="status_clear_color">"Clear color override"</string>

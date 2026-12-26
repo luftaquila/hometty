@@ -41,11 +41,59 @@ class StatusAppearanceTest {
         assertEquals(StatusAppearance(), StatusAppearance.decode("{}"))
     }
 
+    private fun contrast(a: String, b: String): Double {
+        fun luminance(color: String) =
+            colorRgb(color).map { it / 255.0 }
+                .map { if (it <= 0.03928) it / 12.92 else Math.pow((it + 0.055) / 1.055, 2.4) }
+                .let { (r, g, b) -> 0.2126 * r + 0.7152 * g + 0.0722 * b }
+        val (dark, light) = listOf(luminance(a), luminance(b)).sorted()
+        return (light + 0.05) / (dark + 0.05)
+    }
+
+    @Test
+    fun defaultLinesAreReadableOnEveryTheme() {
+        Themes.presets.keys.forEach { name ->
+            val settings = SettingsSnapshot(values = Themes.values(name))
+            StatusDefaults.lines.lines().indices.forEach { line ->
+                val color = Themes.resolve(requireNotNull(StatusDefaults.appearance.style(line).color), settings)
+                // Solarized's own green and cyan stay just under 3:1 on its light background.
+                val ratio = contrast(color, settings[Settings.background])
+                assertTrue("$name line $line: $ratio", ratio > 2.9)
+            }
+        }
+    }
+
+    @Test
+    fun themeColorNamesFollowTheThemeAndOtherColorsStay() {
+        val light = SettingsSnapshot(values = Themes.values("tern_light"))
+        assertEquals("#50FA7B", Themes.resolve("green", SettingsSnapshot()))
+        assertEquals("#BD93F9", Themes.resolve("accent", SettingsSnapshot()))
+        assertEquals("#116329", Themes.resolve("green", light))
+        assertEquals("#116329", Themes.resolve("accent", light))
+        assertEquals("#1B7C83", Themes.resolve("cyan", light))
+        assertEquals("#12345680", Themes.resolve("#12345680", light))
+    }
+
+    @Test
+    fun onlyTheUnchangedOldDefaultGivesWayToTheCurrentOne() {
+        val old = """{"text":{"fontSize":13,"overflow":"wrap"},"lineSpacing":2,"padding":6,"divider":false,"lines":{""" +
+            """"0":{"color":"#BD93F9"},"1":{"color":"#50FA7B"},"2":{"color":"#8BE9FD"},"3":{"color":"#F1FA8C"},"4":{"color":"#FFB86C"}}}"""
+        fun updated(style: String) =
+            StatusDefaults.update(SettingsSnapshot(values = mapOf(Settings.statusAppearance.key to style, "home.device" to "phone")))
+        assertEquals(StatusDefaults.appearance, StatusAppearance.decode(updated(old)[Settings.statusAppearance]))
+        assertEquals("phone", updated(old).string("home.device"))
+        val edited = old.replace("\"padding\":6", "\"padding\":8")
+        assertEquals(edited, updated(edited)[Settings.statusAppearance])
+        val orange = StatusDefaults.appearance.copy(
+            lines = StatusDefaults.appearance.lines + (4 to StatusTextStyle(color = "#FFB86C"))).encode()
+        assertEquals(orange, updated(orange)[Settings.statusAppearance])
+    }
+
     @Test
     fun invalidAppearanceCannotReachPersistedSettings() {
         val invalid = listOf(
             "not json", "{\"padding\":-1}", "{\"lineSpacing\":100}",
-            "{\"text\":{\"color\":\"red\"}}", "{\"text\":{\"fontSize\":0}}",
+            "{\"text\":{\"color\":\"orange\"}}", "{\"text\":{\"fontSize\":0}}",
             "{\"text\":{\"fontSize\":37}}", "{\"text\":{\"alignment\":\"random\"}}",
             "{\"text\":{\"overflow\":\"hidden\"}}", "{\"background\":\"#XYZXYZ\"}",
             "{\"lines\":{\"-1\":{}}}", "{\"unknown\":true}",
@@ -53,7 +101,7 @@ class StatusAppearanceTest {
         invalid.forEach { value ->
             assertTrue(value, runCatching { Settings.statusAppearance.definition.validate(value) }.isFailure)
         }
-        listOf("{}", "{\"text\":{\"overflow\":\"ellipsis\"}}", "{\"background\":\"#11223300\"}")
+        listOf("{}", "{\"text\":{\"overflow\":\"ellipsis\"}}", "{\"text\":{\"color\":\"red\"}}", "{\"background\":\"#11223300\"}")
             .forEach { Settings.statusAppearance.definition.validate(it) }
     }
 }
