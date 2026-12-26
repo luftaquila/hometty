@@ -128,6 +128,7 @@ class StatusLinesTest : LauncherTest() {
         compose.onNodeWithTag("settingsList").performScrollToNode(hasTestTag("setting:terminal.statusLines"))
         compose.onNodeWithTag("setting:terminal.statusLines").performClick()
         compose.onNodeWithTag("statusFormat").performTextReplacement("my {time}")
+        waitForKeyboard()
         compose.onNodeWithTag("statusSave").performClick()
         compose.waitUntil(5000) { compose.onAllNodesWithTag("statusFormat").fetchSemanticsNodes().isEmpty() }
         assertEquals("my {time}", storage.snapshot().string("terminal.statusLines"))
@@ -147,6 +148,7 @@ class StatusLinesTest : LauncherTest() {
         field.assert(hasText(original))
         field.performTextReplacement("AB")
         field.performTextInputSelection(androidx.compose.ui.text.TextRange(1))
+        waitForKeyboard()
         compose.onNodeWithTag("placeholder:{right}").performScrollTo().performClick()
         field.performScrollTo().assert(hasText("A{right}B"))
         compose.onNodeWithTag("placeholder:{charging:+}").performScrollTo().performClick()

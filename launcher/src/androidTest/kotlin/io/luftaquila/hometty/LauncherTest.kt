@@ -99,6 +99,16 @@ abstract class LauncherTest {
             ?: fail(what + (session?.let { "\n" + visibleText(it) } ?: ""))
     }
 
+    /** Waits for the keyboard that typing opens; it moves the layout under the next tap. */
+    protected fun waitForKeyboard() = compose.waitUntil(10000) {
+        compose.runOnUiThread {
+            android.view.inspector.WindowInspector.getGlobalWindowViews().any {
+                androidx.core.view.ViewCompat.getRootWindowInsets(it)
+                    ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) == true
+            }
+        }
+    }
+
     /** Types [command] at the home prompt and waits for the settings it opens. */
     protected fun openSettings(command: String = "config") {
         homeTerminal().session!!.write("$command\n")
