@@ -106,6 +106,9 @@ class ShellTest : LauncherTest() {
         session.write("cd; calc 7 / 2 * 3 > \$HOMETTY_DATA/calc.txt\n")
         waitFor("calc with a star", session) { result.exists() && result.readText().trim() == "10.5" }
         withTimeout(5000) { session.atPrompt.first { it } }
+        session.write("calc -- -2 + 3 > \$HOMETTY_DATA/calc.txt; calc -2 - 3 >> \$HOMETTY_DATA/calc.txt\n")
+        waitFor("calc with a leading minus", session) { result.readText().trim() == "1\n-5" }
+        withTimeout(5000) { session.atPrompt.first { it } }
         session.write("calc >> \$HOMETTY_DATA/calc.txt\n")
         delay(500)
         session.write("(2 + 3) * 4\n\n")

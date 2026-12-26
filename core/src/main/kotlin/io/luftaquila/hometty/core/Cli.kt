@@ -70,6 +70,9 @@ object Cli {
         )
     val limit = CliOption("limit", 'n', "COUNT", "label_maximum_output_records")
 
+    /** -2, -.5: a number, as no option is a digit. */
+    private val negativeNumber = Regex("""^-\.?[0-9]""")
+
     fun parse(argv: List<String>): CliInvocation {
         val name = argv.firstOrNull() ?: "help"
         return parse(Commands.byName[name] ?: throw CommandNotFoundException(name), argv)
@@ -109,7 +112,7 @@ object Cli {
                     val option = supported.find { it.name == key } ?: fail("unknown option --$key")
                     save(option, if ('=' in token) token.substringAfter('=') else null)
                 }
-                optionMode && token.startsWith('-') && token != "-" -> {
+                optionMode && token.startsWith('-') && token != "-" && !negativeNumber.containsMatchIn(token) -> {
                     var j = 1
                     while (j < token.length) {
                         val option =
