@@ -1,0 +1,5 @@
+- calc accepts expressions that start with a minus sign, such as calc -2 + 3
+- RSS links open the article on Blogger and other Atom feeds
+- Edited RSS items no longer print again as new
+- Default status line colors follow the theme and are readable on light themes
+- Status line colors accept theme color names, such as {color:green}
