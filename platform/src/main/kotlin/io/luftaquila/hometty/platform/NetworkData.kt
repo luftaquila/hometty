@@ -45,6 +45,9 @@ class NetworkData(
     /** A feed item seen for the first time, rendered with its feed's format. */
     data class FeedItem(val feed: String, val text: String)
 
+    /** A fetched item: what tells it from the others, and its rendered text. */
+    data class Item(val id: String, val text: String)
+
     private val _newItems =
         MutableSharedFlow<FeedItem>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -116,73 +119,28 @@ class NetworkData(
         return record(entry, items, announce)
     }
 
-    /** The items of feed [body], newest first, filtered and formatted. */
-    private fun render(entry: Entry, body: ByteArray, charset: Charset?, url: String): List<String> {
-        val document =
-            Jsoup.parse(ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
-        val items =
-            document.select(entry.fields[Fields.ENTRY_TAG].orEmpty().ifBlank { "item, entry" }).take(100)
-        val include = entry.fields[Fields.INCLUDE].orEmpty()
-        val exclude = entry.fields[Fields.EXCLUDE].orEmpty()
-        val format = entry.fields[Fields.FORMAT].orEmpty().ifBlank { "{title}\n{url}" }
-        val rendered =
-            items.mapNotNull { item ->
-                val title = item.selectFirst("title")?.text().orEmpty()
-                val description =
-                    item.selectFirst("description, summary, content")?.text().orEmpty()
-                val link =
-                    item
-                        .selectFirst("link")
-                        ?.let { it.attr("href").ifBlank { it.text() } }
-                        .orEmpty()
-                val date =
-                    item
-                        .selectFirst(
-                            entry.fields[Fields.DATE_TAG].orEmpty().ifBlank {
-                                "pubDate, published, updated"
-                            }
-                        )
-                        ?.text()
-                        .orEmpty()
-                val match = "$title $description"
-                if (
-                    include.isNotBlank() && !Patterns.matches(include, match) ||
-                        exclude.isNotBlank() && Patterns.matches(exclude, match)
-                )
-                    null
-                else
-                    format
-                        .replace("{title}", title)
-                        .replace("{text}", Jsoup.parse(description).text())
-                        .replace("{url}", link)
-                        .replace("{date}", date)
-            }
-        // Feed text reaches the terminal: no escape sequences from it.
-        return rendered.take(50).map { io.luftaquila.hometty.core.printable(it.take(2048)) }
-    }
-
     /** Saves a fetch of [entry] and, when [announce], posts its new items. */
-    suspend fun record(entry: Entry, items: List<String>, announce: Boolean = true): String =
+    suspend fun record(entry: Entry, items: List<Item>, announce: Boolean = true): String =
         // One at a time: concurrent fetches of a feed would announce the same items twice.
         recording.withLock { recordLocked(entry, items, announce) }
 
     private val recording = Mutex()
 
-    private suspend fun recordLocked(entry: Entry, items: List<String>, announce: Boolean): String {
+    private suspend fun recordLocked(entry: Entry, items: List<Item>, announce: Boolean): String {
         val bounded = items.take(50)
-        val text = bounded.joinToString("\n\n").ifEmpty { "no matching entries" }
-        val shown = state.getState(StateNames.feedShown(entry.id))
-        val known = shown.orEmpty().split(',').filter { it.isNotEmpty() }.toMutableSet()
-        val fresh = bounded.filter { known.add(itemId(it)) }
+        val text = bounded.joinToString("\n\n") { it.text }.ifEmpty { "no matching entries" }
+        val seen = state.getState(StateNames.feedSeen(entry.id))
+        val known = seen.orEmpty().split(',').filter { it.isNotEmpty() }.toMutableSet()
+        val fresh = bounded.filter { known.add(hash(it.id)) }
         state.putState(
             mapOf(
                 StateNames.feedText(entry.id) to text.take(200000),
                 StateNames.feedUpdated(entry.id) to System.currentTimeMillis().toString(),
-                StateNames.feedShown(entry.id) to known.toList().takeLast(500).joinToString(","),
+                StateNames.feedSeen(entry.id) to known.toList().takeLast(500).joinToString(","),
             )
         )
         // Feeds list the newest first; they print oldest first.
-        if (shown != null && announce) fresh.asReversed().forEach { _newItems.tryEmit(FeedItem(entry.name, it)) }
+        if (seen != null && announce) fresh.asReversed().forEach { _newItems.tryEmit(FeedItem(entry.name, it.text)) }
         return text
     }
 
@@ -287,7 +245,60 @@ class NetworkData(
 
         private const val FEED_WORK = "hometty-rss"
 
-        private fun itemId(text: String) =
+        /** The items of feed [body], newest first, filtered and formatted. */
+        internal fun render(entry: Entry, body: ByteArray, charset: Charset?, url: String): List<Item> {
+            val document =
+                Jsoup.parse(ByteArrayInputStream(body), charset?.name(), url, Parser.xmlParser())
+            val items =
+                document.select(entry.fields[Fields.ENTRY_TAG].orEmpty().ifBlank { "item, entry" }).take(100)
+            val include = entry.fields[Fields.INCLUDE].orEmpty()
+            val exclude = entry.fields[Fields.EXCLUDE].orEmpty()
+            val format = entry.fields[Fields.FORMAT].orEmpty().ifBlank { "{title}\n{url}" }
+            val rendered =
+                items.mapNotNull { item ->
+                    val title = item.selectFirst("> title")?.text().orEmpty()
+                    val description =
+                        item.selectFirst("> description, > summary, > content")?.text().orEmpty()
+                    // Atom also links the feed's own copy of the entry, comments and the like, each with its rel.
+                    val link =
+                        item
+                            .selectFirst("> link:not([rel]), > link[rel=alternate]")
+                            ?.let { it.absUrl("href").ifBlank { it.attr("href") }.ifBlank { it.text() } }
+                            .orEmpty()
+                    val date =
+                        item
+                            .selectFirst(
+                                entry.fields[Fields.DATE_TAG].orEmpty().ifBlank {
+                                    "pubDate, published, updated"
+                                }
+                            )
+                            ?.text()
+                            .orEmpty()
+                    val match = "$title $description"
+                    if (
+                        include.isNotBlank() && !Patterns.matches(include, match) ||
+                            exclude.isNotBlank() && Patterns.matches(exclude, match)
+                    )
+                        null
+                    else {
+                        val text =
+                            format
+                                .replace("{title}", title)
+                                .replace("{text}", Jsoup.parse(description).text())
+                                .replace("{url}", link)
+                                .replace("{date}", date)
+                        val id = item.selectFirst("> id, > guid")?.text().orEmpty()
+                        // Feed text reaches the terminal: no escape sequences from it.
+                        Item(
+                            id.ifBlank { "$title\n$link\n$description" },
+                            io.luftaquila.hometty.core.printable(text.take(2048)),
+                        )
+                    }
+                }
+            return rendered.take(50)
+        }
+
+        private fun hash(text: String) =
             MessageDigest.getInstance("SHA-256")
                 .digest(text.toByteArray())
                 .take(12)

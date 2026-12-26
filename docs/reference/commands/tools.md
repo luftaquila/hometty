@@ -51,11 +51,14 @@ calc 2 ^ 10
 calc 'sqrt(144)'
 ```
 
-These print `6`, `1024`, and `12`. Put expressions containing parentheses in quotes when passing them from the shell. For an expression starting with a minus sign, use `--`:
+These print `6`, `1024`, and `12`. Put expressions containing parentheses in quotes when passing them from the shell. An expression can start with a negative number. If it starts with a minus sign and anything else, put `--` first:
 
 ```sh
-calc -- -2 + 3
+calc -2 + 3
+calc -- '-sqrt(16) + 1'
 ```
+
+These print `1` and `-3`.
 
 Run `calc` alone to enter expressions one line at a time. Enter a blank line to exit.
 

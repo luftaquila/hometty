@@ -5,6 +5,7 @@ import androidx.compose.ui.test.*
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import io.luftaquila.hometty.core.get
+import io.luftaquila.hometty.platform.NetworkData
 import io.luftaquila.hometty.platform.PlatformDependencies
 import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.resources.message
@@ -306,12 +307,14 @@ class AppsAndNotificationsTest : LauncherTest() {
         val network = (context.applicationContext as PlatformDependencies).network
         val feed = storage.put("rss", "item-probe", mapOf("url" to "https://example.com/feed"))
         // The first fetch only records what the feed already has.
-        network.record(feed, listOf("OLD_FEED_ITEM"))
-        network.record(feed, listOf("NEW_FEED_ITEM", "OLD_FEED_ITEM"))
+        network.record(feed, listOf(NetworkData.Item("old", "OLD_FEED_ITEM")))
+        // An item whose text changed, by an edit or a new format, is not new.
+        network.record(feed, listOf(NetworkData.Item("new", "NEW_FEED_ITEM"), NetworkData.Item("old", "EDITED_FEED_ITEM")))
         waitFor("the new item", session) { "item-probe: NEW_FEED_ITEM" in visibleText(session) }
         val text = visibleText(session)
         assertTrue(text, Regex("""\[\d\d:\d\d:\d\d] item-probe: NEW_FEED_ITEM""").containsMatchIn(text))
         assertFalse(text, text.contains("item-probe: OLD_FEED_ITEM"))
+        assertFalse(text, text.contains("item-probe: EDITED_FEED_ITEM"))
     }
 
     @Test

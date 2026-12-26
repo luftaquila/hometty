@@ -29,8 +29,10 @@ Select **All lines (defaults)** to style all lines. To change one line, place th
 To color part of a line, wrap it in color tags:
 
 ```text
-Battery {color:#50FA7B}{battery}{/color}
+Battery {color:green}{battery}{/color}
 ```
+
+A color is `#RRGGBB`, `#RRGGBBAA`, or a name that follows the theme: `accent`, `red`, `green`, `yellow`, `blue`, `magenta`, or `cyan`. The default lines use names, so they change with the theme.
 
 ## Conditional format
 
@@ -47,13 +49,13 @@ The shorter `{battery}{charging:+}` has the same effect. `{charging:+|-}` shows 
 **Highlight a low battery:**
 
 ```text
-{if batteryPercent < 20}{color:#FF5555}{battery}{/color}{else}{battery}{end}
+{if batteryPercent < 20}{color:red}{battery}{/color}{else}{battery}{end}
 ```
 
 **Warn when free storage drops below 5 GiB:**
 
 ```text
-{if storageFreeGiB < 5}{color:#FFB86C}Low storage: {storage}{/color}{end}
+{if storageFreeGiB < 5}{color:yellow}Low storage: {storage}{/color}{end}
 ```
 
 **Show the network or an offline message:**

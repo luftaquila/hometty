@@ -358,6 +358,7 @@ class SettingsTest : LauncherTest() {
         val field = compose.onAllNodes(hasSetTextAction()).onLast()
         field.performTextReplacement("AB")
         field.performTextInputSelection(androidx.compose.ui.text.TextRange(1))
+        waitForKeyboard()
         // A placeholder goes in at the cursor, not at the end.
         compose.onNodeWithTag("placeholder:{package}").performScrollTo().performClick()
         field.assert(hasText("A{package}B"))
@@ -376,6 +377,7 @@ class SettingsTest : LauncherTest() {
         val command = compose.onAllNodes(hasSetTextAction()).onLast()
         command.performTextReplacement("echo  end")
         command.performTextInputSelection(androidx.compose.ui.text.TextRange(5))
+        waitForKeyboard()
         compose.onNodeWithTag("placeholder:\${1}").performScrollTo().performClick()
         command.assert(hasText("echo \${1} end"))
     }

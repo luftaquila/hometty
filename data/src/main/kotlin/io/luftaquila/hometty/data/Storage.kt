@@ -35,6 +35,7 @@ object SettingsSerializer : Serializer<SettingsSnapshot> {
             json
                 .decodeFromString<SettingsSnapshot>(input.readBytes().decodeToString())
                 .also { require(it.version == 1) }
+                .let(StatusDefaults::update)
                 .let { snapshot ->
                     // An invalid value falls back to its default instead of failing every setting.
                     snapshot.copy(
@@ -269,9 +270,10 @@ class Storage(context: Context) : SettingsStore, EntryStore, StateStore {
                     dao.insertAll(preview.backup.entries.map(EntryRow::from))
                 }
                 store.updateData {
-                    preview.backup.settings.copy(
+                    val settings = StatusDefaults.update(preview.backup.settings)
+                    settings.copy(
                         values =
-                            preview.backup.settings.values +
+                            settings.values +
                                 (Settings.rootEnabled.key to "false") +
                                 (Settings.customFont.key to
                                     if (preview.font != null) BackupArchive.FONT else "")

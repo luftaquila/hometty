@@ -122,8 +122,6 @@ class CommandsTest {
     fun exitStatusFollowsUnixConventions() {
         val sum = run("calc", "2", "+", "3")
         assertEquals(0, sum.code())
-        // The home shell computes it: calc answers with awk and the operands as arguments.
-        assertTrue(sum.filterIsInstance<CommandEvent.Exec>().single().script.contains("BEGIN { print (\$*) }"))
         assertEquals(2, run("notes", "--bogus").code())
         assertEquals(2, run("config", "nowhere").code())
         // Unknown keys and the font flag are usage errors, not crashes.
@@ -132,6 +130,27 @@ class CommandsTest {
         assertEquals(127, run("no_such_name").code())
         assertTrue(run("notes", "--help").output().contains("--help"))
         assertTrue(run("hometty", "--version").output().startsWith("hometty "))
+    }
+
+    /** What the shell prints for calc [argv], with the arguments as typed in $1... as the CLI does. */
+    private fun calc(vararg argv: String): String {
+        val script = run("calc", *argv).filterIsInstance<CommandEvent.Exec>().single().script
+        val process =
+            ProcessBuilder(listOf("/bin/sh", "-c", script, "calc") + argv).redirectErrorStream(true).start()
+        process.outputStream.close()
+        return process.inputStream.bufferedReader().readText().trim()
+    }
+
+    @Test
+    fun calcPrintsTheResultOfItsOperands() {
+        assertEquals("10.5", calc("7", "/", "2", "*", "3"))
+        assertEquals("12", calc("sqrt(144)"))
+        assertEquals("1", calc("-2", "+", "3"))
+        assertEquals("1", calc("--", "-2", "+", "3"))
+        assertEquals("-2", calc("--", "-sqrt(4)"))
+        // Quotes and $ reach awk as typed; the shell expands nothing.
+        assertEquals("9", calc("length(\"it's \$PWD\")"))
+        assertEquals("calc>", calc())
     }
 
     @Test

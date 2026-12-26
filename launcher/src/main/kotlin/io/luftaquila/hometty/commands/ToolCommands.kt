@@ -4,6 +4,7 @@ import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.EntryStore
 import io.luftaquila.hometty.core.Settings
+import io.luftaquila.hometty.core.Shell
 import io.luftaquila.hometty.core.StateNames
 import io.luftaquila.hometty.core.StateStore
 import io.luftaquila.hometty.data.Secrets
@@ -36,10 +37,12 @@ constructor(
             // BusyBox awk in the home shell computes it; with no expression it reads lines.
             command(Commands.calc) {
                 exec(
-                    "IFS=' '; [ \"\$#\" -eq 0 ] || exec awk -v OFMT=%.12g \"BEGIN { print (\$*) }\"\n" +
+                    if (operands.isNotEmpty())
+                        "exec awk -v OFMT=%.12g ${Shell.quote("BEGIN { print ($text) }")}\n"
+                    else
                         "while printf 'calc> ' && IFS= read -r line && [ -n \"\$line\" ]; do\n" +
-                        "  awk -v OFMT=%.12g \"BEGIN { print (\$line) }\"\n" +
-                        "done\n"
+                            "  awk -v OFMT=%.12g \"BEGIN { print (\$line) }\"\n" +
+                            "done\n"
                 )
             },
             command(Commands.music) { out(music.get().control(action)) },

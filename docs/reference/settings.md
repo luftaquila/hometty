@@ -70,7 +70,7 @@ Default prompt:
 | Key | Default | Description |
 | --- | --- | --- |
 | `terminal.statusLines` | [Five status lines](../status-lines.md#start-with-a-format) | Leave empty to hide status lines |
-| `terminal.statusAppearance` | Colored per-line styles | Use the status-lines editor for layout and text styles |
+| `terminal.statusAppearance` | Per-line styles in theme colors | Use the status-lines editor for layout and text styles |
 | `terminal.maxLines` | `10000` | Scrollback limit: 1,000–50,000 in steps of 1,000 |
 | `terminal.clearOnLock` | `false` | Clear output at an empty prompt when the screen turns off |
 | `terminal.rootEnabled` | `false` | Permit `su` on a rooted phone |

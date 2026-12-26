@@ -146,7 +146,8 @@ internal class StatusTemplate private constructor(
                     command.startsWith("color:") -> {
                         controls += tokenLine
                         val color = command.substringAfter(':')
-                        if (!color.matches(colorPattern)) fail("expected #RRGGBB or #RRGGBBAA", tokenLine)
+                        if (!Themes.isColor(color))
+                            fail("expected #RRGGBB, #RRGGBBAA, ${Themes.colorNames.joinToString()}", tokenLine)
                         val body = sequence(setOf("/color"), depth + 1)
                         if (closing != "/color") fail("missing {/color}", tokenLine)
                         result += Node.Color(color, body)

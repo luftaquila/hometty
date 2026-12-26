@@ -41,7 +41,7 @@ fun StatusFormatHelp(insert: (String) -> Unit) {
                     listOf(
                         Triple("statusInsertCondition", TextR.string.status_help_charging, "{if charging}+{else}-{end}"),
                         Triple("statusInsertComparison", TextR.string.status_help_compare, "{if batteryPercent < 20}LOW{end}"),
-                        Triple("statusInsertColor", TextR.string.status_help_color, "{color:#FF5555}{battery}{/color}"),
+                        Triple("statusInsertColor", TextR.string.status_help_color, "{color:red}{battery}{/color}"),
                     ).forEach { (tag, label, example) ->
                         OutlinedButton(onClick = { insert(example) }, modifier = Modifier.fillMaxWidth().testTag(tag)) {
                             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -21,7 +21,7 @@ data class StatusTextStyle(
 
     fun validate() {
         require(fontSize == null || fontSize in 10..36)
-        require(color == null || color.matches(colorPattern))
+        require(color == null || Themes.isColor(color))
         require(alignment == null || alignment in listOf("left", "center", "right"))
         require(overflow == null || overflow in listOf("wrap", "ellipsis", "clip"))
     }
@@ -43,7 +43,7 @@ data class StatusAppearance(
 
     fun validate() {
         text.validate()
-        require(background == null || background.matches(colorPattern))
+        require(background == null || Themes.isColor(background))
         require(lineSpacing in 0..24 && padding in 0..32)
         lines.forEach { (line, style) ->
             require(line in 0..8192)

@@ -28,6 +28,14 @@ class CliTest {
     }
 
     @Test
+    fun negativeNumbersAreOperands() {
+        assertEquals(listOf("-2", "+", "3"), Cli.parse(listOf("calc", "-2", "+", "3")).operands)
+        assertEquals(listOf("-.5*4"), Cli.parse(listOf("calc", "-.5*4")).operands)
+        assertEquals(listOf("-2", "+", "3"), Cli.parse(listOf("calc", "--", "-2", "+", "3")).operands)
+        assertThrows(CliUsageException::class.java) { Cli.parse(listOf("calc", "-sqrt(4)")) }
+    }
+
+    @Test
     fun malformedInvocationsFailBeforeExecution() {
         for (argv in
             listOf(
@@ -52,6 +60,7 @@ class CliTest {
             assertEquals(spec.name, spec.forms.size, spec.forms.map { it.action }.distinct().size)
             for (form in spec.forms) {
                 assertEquals(spec.name, form.options.size, form.options.map { it.name }.distinct().size)
+                assertTrue(spec.name, form.options.none { it.short in '0'..'9' })
                 assertEquals(
                     spec.name,
                     form.options.mapNotNull { it.short }.size,

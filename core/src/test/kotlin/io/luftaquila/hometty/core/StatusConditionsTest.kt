@@ -59,6 +59,7 @@ class StatusConditionsTest {
         assertEquals(listOf(StatusColorSpan(0, 1, "#FF000080"), StatusColorSpan(1, 2, "#00FF00"), StatusColorSpan(2, 3, "#FF000080")), row.leftColors)
         assertEquals(listOf(StatusColorSpan(0, 1, "#0000FF")), row.rightColors)
         assertEquals(StatusRow(0, "L"), rows("L{if false}{right}R{end}").single())
+        assertEquals(listOf(StatusColorSpan(0, 1, "accent")), rows("{color:accent}A{/color}").single().leftColors)
     }
 
     @Test fun clockAndWeatherDependenciesIncludeConditions() {
@@ -70,7 +71,7 @@ class StatusConditionsTest {
 
     @Test fun invalidDraftsAreReadableButCannotBeSaved() {
         val bad = listOf("{if batteryPercent <}x{end}", "{if true}x", "{else}", "{/color}",
-            "{color:red}x{/color}", "{color:#FF0000}x", "{if contains(network)}x{end}",
+            "{color:orange}x{/color}", "{color:#FF0000}x", "{if contains(network)}x{end}",
             "{if unsupported(network)}x{end}", "{if true}".repeat(34) + "x" + "{end}".repeat(34),
             "{if " + "!".repeat(40) + "true}x{end}")
         bad.forEach { format ->
