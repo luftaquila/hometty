@@ -1,0 +1,4 @@
+- A short tour starts in the terminal on the first run. Run tour to see it any time
+- The first permission screen stays open after you set hometty as the home app
+- The prompt changes color right away when you change the theme
+- About has a link to r/hometty
