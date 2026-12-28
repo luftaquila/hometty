@@ -16,6 +16,8 @@
 
 ## First commands
 
+A short tour starts in the terminal the first time you open hometty. Run `tour` to see it again, or `tour stop` to skip it.
+
 Run each command on its own line. If Chrome is installed, these commands list your apps and open it:
 
 ```sh

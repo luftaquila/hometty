@@ -2,6 +2,7 @@ package io.luftaquila.hometty.commands
 
 import io.luftaquila.hometty.BuildConfig
 import io.luftaquila.hometty.core.Cli
+import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.CliUsageException
 import io.luftaquila.hometty.core.CommandNotFoundException
 import io.luftaquila.hometty.core.EntryStore
@@ -13,6 +14,7 @@ import io.luftaquila.hometty.core.Kinds
 import io.luftaquila.hometty.core.Fields
 import io.luftaquila.hometty.core.AppPrefs
 import io.luftaquila.hometty.runtime.AppCatalog
+import io.luftaquila.hometty.runtime.Tour
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -33,6 +35,7 @@ constructor(
     private val settings: SettingsStore,
     private val entries: EntryStore,
     private val catalog: Provider<AppCatalog>,
+    private val tour: Tour,
 ) {
     /** Output events, then [CommandEvent.Finished] with 0, 1 (failure), 2 (usage) or 127. */
     fun execute(arguments: List<String>): Flow<CommandEvent> {
@@ -85,7 +88,11 @@ constructor(
                 require(invocation.operands.isEmpty()) { "--gui does not take operands" }
                 call.navigate(command.gui ?: error("--gui not available"))
             }
-            else -> command.run(call)
+            else -> {
+                command.run(call)
+                if (command.spec == Commands.config && invocation.action.isEmpty()) tour.passed(Tour.Step.SETTINGS)
+                if (command.spec == Commands.apps && invocation.action == "launch") tour.passed(Tour.Step.OPEN)
+            }
         }
     }
 
@@ -94,6 +101,8 @@ constructor(
         val name = argv.first()
         val alias = entries.find(Kinds.ALIAS, name)
         if (alias != null) {
+            // First: the CLI hangs up once it has the script.
+            tour.passed(Tour.Step.ALIAS)
             emit(CommandEvent.Exec(Shell.alias(alias.name, alias.fields[Fields.COMMAND].orEmpty())))
             return
         }
@@ -106,6 +115,7 @@ constructor(
         if (AppPrefs.hidden(entries.find(Kinds.APP, app.id)?.fields)) throw CommandNotFoundException(name)
         val line = catalog.launch(app)
         if (settings.snapshot()[Settings.showLaunches]) emit(CommandEvent.Output(line))
+        tour.passed(Tour.Step.OPEN)
     }
 
     /** [message] as `command: problem` unless it names its command or hometty. */

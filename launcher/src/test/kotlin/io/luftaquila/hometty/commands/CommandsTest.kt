@@ -8,7 +8,10 @@ import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsSnapshot
 import io.luftaquila.hometty.core.SettingsStore
 import io.luftaquila.hometty.core.StateStore
+import io.luftaquila.hometty.resources.R as TextR
 import io.luftaquila.hometty.runtime.AppCatalog
+import io.luftaquila.hometty.runtime.Tour
+import io.luftaquila.hometty.runtime.TourHost
 import javax.inject.Provider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.toList
@@ -92,6 +95,30 @@ class CommandsTest {
             }
         }
 
+    private class Host : TourHost {
+        override var isHome = true
+        override var readsNotifications = true
+        var names = listOf("chrome", "my notes")
+        val told = mutableListOf<String>()
+
+        override suspend fun apps() = names
+
+        override fun hasProgram(name: String) = name == "ls"
+
+        override fun tell(text: String) {
+            told += text
+        }
+    }
+
+    private val host = Host()
+    /** Puts the arguments in the text, so tests see what the tour asks for. */
+    private val tourTexts =
+        object : Texts by KeyTexts {
+            override fun string(id: Int, vararg arguments: Any) =
+                "text#$id " + arguments.joinToString(" ") { it.toString().replace(Regex("\u001b\\[[0-9;]*m"), "") }
+        }
+    private val tour = Tour(store, store, tourTexts, host)
+
     /** Android services are out of reach here; a test that needs one fails loudly. */
     private fun <T> unavailable() = Provider<T> { error("Android service used in a JVM test") }
 
@@ -101,7 +128,7 @@ class CommandsTest {
                 listOf(
                         AppsCommands(unavailable(), store, unavailable(), names),
                         ToolCommands(store, store, unavailable(), unavailable(), unavailable(), unavailable(), unavailable()),
-                        LauncherCommands(store),
+                        LauncherCommands(store, tour),
                     )
                     .flatMap { it.commands }
             ),
@@ -109,6 +136,7 @@ class CommandsTest {
             store,
             store,
             Provider { AppCatalog(unavailable(), store, KeyTexts) },
+            tour,
         )
 
     private fun run(vararg argv: String) = runBlocking { engine.execute(argv.toList()).toList() }
@@ -151,6 +179,91 @@ class CommandsTest {
         // Quotes and $ reach awk as typed; the shell expands nothing.
         assertEquals("9", calc("length(\"it's \$PWD\")"))
         assertEquals("calc>", calc())
+    }
+
+    private fun step() = store.state["tour"]
+
+    @Test
+    fun theTourMovesOnWhenEachStepIsDone(): Unit = runBlocking {
+        tour.start()
+        assertTrue(host.told.single(), "text#${TextR.string.tour_open} chrome\n" in host.told.single())
+        // Later steps and other commands do not count yet.
+        run("config")
+        run("calc", "1")
+        assertEquals("OPEN", step())
+        tour.passed(Tour.Step.OPEN)
+        assertTrue(host.told.last(), "alias cr=chrome cr" in host.told.last())
+        run("alias", "cr=chrome")
+        assertEquals("ALIAS", step())
+        run("cr")
+        assertEquals("SETTINGS", step())
+        // Reading a setting is not opening them.
+        run("config", "get", "home.username")
+        assertEquals("SETTINGS", step())
+        run("config")
+        assertEquals("", step())
+        assertTrue(host.told.last(), "text#${TextR.string.tour_end_notifications}" in host.told.last())
+        assertEquals(4, host.told.size)
+        run("config")
+        assertEquals(4, host.told.size)
+    }
+
+    @Test
+    fun theTourCommandRepeatsTheStepAndStops(): Unit = runBlocking {
+        assertTrue("text#${TextR.string.tour_open} " in run("tour").output())
+        tour.passed(Tour.Step.OPEN)
+        assertTrue("text#${TextR.string.tour_alias} " in run("tour").output())
+        assertEquals(0, run("tour", "stop").code())
+        val told = host.told.size
+        tour.resume()
+        run("config")
+        assertEquals("Nothing after it stopped", told, host.told.size)
+        assertTrue("From the first step again", "text#${TextR.string.tour_open} " in run("tour").output())
+    }
+
+    @Test
+    fun aRestartedLauncherRepeatsTheStep(): Unit = runBlocking {
+        tour.start()
+        tour.passed(Tour.Step.OPEN)
+        val step = host.told.last()
+        host.told.clear()
+        Tour(store, store, tourTexts, host).resume()
+        assertEquals(step.trim(), host.told.single().trim())
+    }
+
+    @Test
+    fun theTourNeverStartsByItself(): Unit = runBlocking {
+        tour.resume()
+        run("config")
+        assertTrue(host.told.isEmpty())
+    }
+
+    @Test
+    fun theTourSuggestsNamesThatAreFree(): Unit = runBlocking {
+        // An alias of the user's own, commands, programs and names with spaces are passed over.
+        store.put("alias", "cr", mapOf("command" to "calc 1"))
+        assertTrue("alias cm=chrome cm" in told { tour.passed(Tour.Step.OPEN) })
+        host.names = listOf("my notes", "calc", "echo", "ls", "youtube")
+        assertTrue("alias yt=youtube yt" in told { tour.passed(Tour.Step.OPEN) })
+        host.names = emptyList()
+        assertTrue("alias cm=chrome cm" in told { tour.passed(Tour.Step.OPEN) })
+    }
+
+    /** The last thing the tour said after starting it and running [then]. */
+    private fun told(then: suspend () -> Unit): String = runBlocking {
+        tour.start()
+        then()
+        host.told.last()
+    }
+
+    @Test
+    fun theTourFollowsTheHomeAppAndNotificationAccess(): Unit = runBlocking {
+        host.isHome = false
+        host.readsNotifications = false
+        tour.start()
+        assertTrue("text#${TextR.string.tour_open_away}" in host.told.last())
+        Tour.Step.entries.forEach { tour.passed(it) }
+        assertTrue("text#${TextR.string.tour_end_access} config" in host.told.last())
     }
 
     @Test

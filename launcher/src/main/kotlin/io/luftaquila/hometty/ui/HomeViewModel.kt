@@ -6,6 +6,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.luftaquila.hometty.Route
 import io.luftaquila.hometty.runtime.StatusLineSource
+import io.luftaquila.hometty.runtime.Tour
 import io.luftaquila.hometty.Navigator
 import io.luftaquila.hometty.commands.CommandEvent
 import io.luftaquila.hometty.commands.LauncherEngine
@@ -42,6 +43,7 @@ constructor(
     private val runtime: LauncherRuntime,
     private val notices: TerminalNotices,
     private val statusSource: StatusLineSource,
+    private val tour: Tour,
 ) : LauncherViewModel(context, banner) {
     val settings =
         storage.settings.stateIn(viewModelScope, SharingStarted.Eagerly, SettingsSnapshot())
@@ -132,6 +134,8 @@ constructor(
         launcherPreferences.edit().putBoolean("startDone", true).apply()
         navigator.reset(Route.Home)
     }
+
+    fun startTour() = launchAction { tour.start() }
 
     fun foreground(active: Boolean) = runtime.foreground(active)
 

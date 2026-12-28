@@ -7,11 +7,12 @@ import io.luftaquila.hometty.core.Commands
 import io.luftaquila.hometty.core.Settings
 import io.luftaquila.hometty.core.SettingsStore
 import io.luftaquila.hometty.core.Themes
+import io.luftaquila.hometty.runtime.Tour
 import javax.inject.Inject
 import io.luftaquila.hometty.core.get
 
-/** `help` section Launcher: config, theme and help. */
-class LauncherCommands @Inject constructor(private val store: SettingsStore) : CommandGroup {
+/** `help` section Launcher: config, theme, tour and help. */
+class LauncherCommands @Inject constructor(private val store: SettingsStore, private val tour: Tour) : CommandGroup {
     override val commands =
         listOf(
             command(Commands.config) { config() },
@@ -21,6 +22,7 @@ class LauncherCommands @Inject constructor(private val store: SettingsStore) : C
                     out("theme: ${operand()}")
                 } else out(Themes.presets.keys.joinToString("\n"))
             },
+            command(Commands.tour) { out(if (action == "stop") tour.stop() else tour.show()) },
             command(Commands.help) {
                 out(if (operands.isEmpty()) overview() else Cli.help(operand(), text = ::key))
             },

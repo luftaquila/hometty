@@ -203,6 +203,7 @@ object Commands {
             form(),
             form("set", "PRESET", 1, 1, Cli.quiet, complete = Operand.THEME),
         )
+    val tour = command("tour", "label_tour", LAUNCHER, form(), form("stop"))
     val help =
         command(
             "help",
@@ -219,7 +220,7 @@ object Commands {
             wifi, bluetooth, data, airplane, brightness, volume, flash, vibrate, location,
             status,
             notes, calc, music, weather, rss,
-            config, theme, help,
+            config, theme, tour, help,
         )
     val byName = all.associateBy { it.name }
 

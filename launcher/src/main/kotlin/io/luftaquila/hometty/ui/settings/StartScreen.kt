@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.Settings as AndroidSettings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -106,10 +107,15 @@ fun StartScreen(model: HomeViewModel) {
         }
     fun allowed(item: StartItem): Boolean = item.allowed(context)
     val firstRun = model.firstRun
+    fun close() {
+        if (firstRun) {
+            model.finishStart()
+            model.startTour()
+        } else model.back()
+    }
+    BackHandler(enabled = firstRun, onBack = ::close)
     Column(Modifier.fillMaxSize().testTag("startScreen")) {
-        Header(context.getString(TextR.string.start_title), {
-            if (firstRun) model.finishStart() else model.back()
-        })
+        Header(context.getString(TextR.string.start_title), ::close)
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 24.dp)) {
             item {
                 SectionLabel(context.getString(TextR.string.start_section_home))
@@ -159,7 +165,7 @@ fun StartScreen(model: HomeViewModel) {
             }
         }
         Button(
-            onClick = { if (firstRun) model.finishStart() else model.back() },
+            onClick = ::close,
             modifier = Modifier.fillMaxWidth().padding(20.dp).testTag("startDone"),
         ) {
             Text(context.getString(TextR.string.start_done))

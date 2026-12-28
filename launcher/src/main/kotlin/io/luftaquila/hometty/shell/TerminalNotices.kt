@@ -99,6 +99,13 @@ constructor(
     /** Prints [text] after the time, without control characters. */
     fun print(text: String) = print(printable(text), null)
 
+    /** Prints [text] as it is, without the time. */
+    fun tell(text: String) =
+        synchronized(waiting) {
+            waiting.addLast(text to null)
+            flush()
+        }
+
     private fun print(text: String, target: Target?) {
         val now = LocalTime.now().format(TIME)
         val time = settings?.let { NotificationLines.colored(now, NotificationLines.timeColor(it)) } ?: now

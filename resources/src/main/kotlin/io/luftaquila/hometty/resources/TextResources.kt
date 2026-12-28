@@ -213,6 +213,7 @@ object TextResources {
             "label_text" to R.string.label_text,
             "label_text_color" to R.string.label_text_color,
             "label_themes" to R.string.label_themes,
+            "label_tour" to R.string.label_tour,
             "label_torch" to R.string.label_torch,
             "label_vibrate" to R.string.label_vibrate,
             "label_volume" to R.string.label_volume,

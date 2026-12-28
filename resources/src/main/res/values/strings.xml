@@ -541,4 +541,19 @@
   <string name="status_help_weather">"Weather"</string>
   <string name="status_help_clock">"Date and time"</string>
   <string name="status_help_units">"GiB = 1,073,741,824 bytes. Weekday: Mon=1, Sun=7. Missing values are null."</string>
+  <string name="label_tour">"Tour of the basics"</string>
+  <string name="tour_open_title">"tour 1/3: open an app"</string>
+  <string name="tour_open">"type %1$s and press Enter.\nTAB completes the name for you."</string>
+  <string name="tour_open_home">"press Home to come back here."</string>
+  <string name="tour_open_away">"open hometty again to come back here."</string>
+  <string name="tour_skip">"to skip the tour, run %1$s."</string>
+  <string name="tour_alias_title">"tour 2/3: make it shorter"</string>
+  <string name="tour_alias">"run %1$s, then run %2$s."</string>
+  <string name="tour_settings_title">"tour 3/3: open the settings"</string>
+  <string name="tour_settings">"run %1$s.\nthemes, fonts and permissions are there."</string>
+  <string name="tour_end_title">"that's the tour"</string>
+  <string name="tour_end_notifications">"notifications print here too.\ntap one to open it."</string>
+  <string name="tour_end_access">"to print notifications here, run %1$s\nand open %2$s."</string>
+  <string name="tour_end">"%1$s lists the commands.\n%2$s starts this again."</string>
+  <string name="tour_stopped">"tour stopped. run %1$s to start again."</string>
 </resources>

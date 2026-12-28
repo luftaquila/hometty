@@ -51,6 +51,7 @@ Select a command for examples, options, and required permissions. In the termina
 | --- | --- |
 | [config](./commands/launcher.md#config) | View and change settings |
 | [theme](./commands/launcher.md#theme) | List or apply themes |
+| [tour](./commands/launcher.md#tour) | Try the basics step by step |
 | [help](./commands/launcher.md#help) | Show command help |
 
 ## Options and arguments

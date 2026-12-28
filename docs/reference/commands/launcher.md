@@ -46,6 +46,17 @@ theme set dracula
 
 With no action, print preset names. `theme set` applies the preset and its colors. Dracula is the default. You can adjust individual colors afterward in `config appearance`.
 
+## tour
+
+Try the basics step by step: open an app, save an alias, and open the settings.
+
+```sh
+tour
+tour stop
+```
+
+The tour starts by itself the first time you open hometty. Each step ends when you do what it asks, and you can run other commands in between. `tour` repeats the current step, or starts again when the tour is over. `tour stop` ends it.
+
 ## help
 
 List launcher commands or show the syntax and options for one command.

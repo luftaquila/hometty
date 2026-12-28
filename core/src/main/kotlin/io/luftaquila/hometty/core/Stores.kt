@@ -47,6 +47,9 @@ interface StateStore {
 
 /** Names in [StateStore], kept in one place for every module that reads or writes them. */
 object StateNames {
+    /** The step the tour is at; empty when it is not under way. */
+    const val TOUR = "tour"
+
     fun feedText(feedId: String) = "rss.$feedId.text"
 
     /** Epoch milliseconds of the last successful fetch. */

@@ -49,6 +49,7 @@ constructor(
     private val notices: TerminalNotices,
     private val banner: ErrorBanner,
     private val feeds: Feeds,
+    private val tour: Tour,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var started = false
@@ -83,6 +84,7 @@ constructor(
                 withContext(Dispatchers.IO) { storage.recover() }
                 catalog.refresh()
                 openTerminal()
+                tour.resume()
                 if (storage.recoveredSettings.get())
                     notices.print(
                         context.getString(
