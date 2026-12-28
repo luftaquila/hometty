@@ -16,9 +16,9 @@ Repo: https://github.com/luftaquila/hometty.git
 Binaries: https://github.com/luftaquila/hometty/releases/download/v%v/hometty-%v-foss.apk
 
 Builds:
-  - versionName: 0.5.3
-    versionCode: 16
-    commit: beab5989a704c5af46a1e300a9769946e631b8db
+  - versionName: 0.5.4
+    versionCode: 17
+    commit: ceb347543fe56e8e9da7d1411ae82f925b023251
     subdir: launcher
     gradle:
       - foss
@@ -33,5 +33,5 @@ AllowedAPKSigningKeys: a63921f65ce70e5bd81cb285f4baa7b3ae511e8050550d08facb9679c
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 0.5.3
-CurrentVersionCode: 16
+CurrentVersion: 0.5.4
+CurrentVersionCode: 17
