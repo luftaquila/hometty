@@ -142,7 +142,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN) model.navigate(Route.Home)
+        // Choosing hometty as the home app sends Home too; that must not close the first screen.
+        if (intent.action == Intent.ACTION_MAIN && !model.firstRun) model.navigate(Route.Home)
     }
 
     override fun onStart() {
