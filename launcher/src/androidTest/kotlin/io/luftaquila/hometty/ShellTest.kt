@@ -77,11 +77,43 @@ class ShellTest : LauncherTest() {
             "Program ANSI colors must survive",
             android.graphics.Color.red(redColor) > android.graphics.Color.green(redColor),
         )
-        val prompt = cells[0]
-        assertEquals(
-            android.graphics.Color.parseColor(storage.snapshot().string("appearance.input")),
-            cells[cellIndex(session, prompt, 0) + 6],
-        )
+        fun inputColored(row: Int) = cells[cellIndex(session, row, 0) + 8] and 40 == 40
+        assertTrue("The prompt must use the input color", inputColored(cells[0]))
+        assertFalse("Ordinary output must not", inputColored(plain))
+    }
+
+    @Test
+    fun aThemeRecolorsThePromptOfTheRunningShell(): Unit = runBlocking {
+        val terminal = homeTerminal()
+        val session = requireNotNull(terminal.session)
+        withTimeout(5000) { session.atPrompt.first { it } }
+        val old = terminal.inputColor
+        session.write("theme set tern_light\n")
+        waitFor("the new theme", session) {
+            compose.waitForIdle()
+            terminal.inputColor != old && session.atPrompt.value
+        }
+        session.write("typed")
+        waitFor("the typed text", session) { visibleText(session).lines().any { it.endsWith("typed") } }
+        fun pixels(): Set<Int> {
+            val pixels = IntArray(terminal.width * terminal.height)
+            compose.runOnUiThread {
+                val bitmap = android.graphics.Bitmap.createBitmap(
+                    terminal.width, terminal.height, android.graphics.Bitmap.Config.ARGB_8888)
+                terminal.draw(android.graphics.Canvas(bitmap))
+                bitmap.getPixels(pixels, 0, terminal.width, 0, 0, terminal.width, terminal.height)
+            }
+            return pixels.toSet()
+        }
+        val themed = pixels()
+        assertTrue("The prompt must take the new input color", terminal.inputColor in themed)
+        assertFalse("Nothing may keep the old input color", old in themed)
+        storage.set("appearance.input", "#CF222E80")
+        waitFor("the translucent color", session) {
+            compose.waitForIdle()
+            terminal.inputColor == 0x80CF222E.toInt()
+        }
+        assertTrue("The prompt must ignore the alpha", 0xFFCF222E.toInt() in pixels())
     }
 
     @Test

@@ -19,9 +19,10 @@ class ColorTest {
     }
 
     @Test
-    fun thePromptUsesTheRgbOfAnAlphaColor() {
-        val setup = ShellPrompt.setup(SettingsSnapshot(values = mapOf("appearance.input" to "#50FA7B80")))
-        assertTrue(setup, "\u001b[38;2;80;250;123m" in setup)
+    fun thePromptLeavesItsColorToTheTerminal() {
+        val setup = ShellPrompt.setup(SettingsSnapshot(values = mapOf("appearance.input" to "#FF0000")))
+        assertEquals(ShellPrompt.setup(SettingsSnapshot()), setup)
+        assertTrue(setup, INPUT_COLOR in setup)
     }
 
     @Test

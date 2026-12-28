@@ -103,7 +103,8 @@ static int fillFrame(Screen* s,int offset) {
         VTermScreenCell cell=empty; int line=r-offset;
         if(line<0) { const auto& row=s->history[history+line]; if(c<static_cast<int>(row.size())) cell=row[c]; }
         else vterm_screen_get_cell(s->screen,VTermPos{line,c},&cell);
-        int defaults=(VTERM_COLOR_IS_DEFAULT_FG(&cell.fg)?8:0)|(VTERM_COLOR_IS_DEFAULT_BG(&cell.bg)?16:0);
+        // Font 1 marks the prompt and typed text, so a new input color recolors them.
+        int defaults=(VTERM_COLOR_IS_DEFAULT_FG(&cell.fg)?8:0)|(VTERM_COLOR_IS_DEFAULT_BG(&cell.bg)?16:0)|(cell.attrs.font==1?32:0);
         vterm_screen_convert_color_to_rgb(s->screen,&cell.fg);vterm_screen_convert_color_to_rgb(s->screen,&cell.bg);
         int i=2+(r*cols+c)*10;
         // Code points end at the first 0; reused buffers keep stale ones after it.

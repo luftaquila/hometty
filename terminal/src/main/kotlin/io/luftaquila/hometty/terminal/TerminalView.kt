@@ -170,7 +170,7 @@ class TerminalView(context: Context) : View(context) {
                 // A wide glyph's cell colors both its columns.
                 val width = if (cells[i + 9] == 2 && c + 1 < session.cols) 2 else 1
                 val reverse = cells[i + 8] and 4 != 0
-                val fg = if (cells[i + 8] and 8 != 0) foregroundColor else cells[i + 6]
+                val fg = foreground(cells[i + 8], cells[i + 6])
                 val bg = if (cells[i + 8] and 16 != 0) terminalBackground else cells[i + 7]
                 paint.color = if (reverse) fg else bg
                 canvas.drawRect(
@@ -188,7 +188,7 @@ class TerminalView(context: Context) : View(context) {
             val i = 2 + (r * session.cols + c) * 10
             if (i + 9 >= cells.size || cells[i] == 0) continue
             val reverse = cells[i + 8] and 4 != 0
-            val fg = if (cells[i + 8] and 8 != 0) foregroundColor else cells[i + 6]
+            val fg = foreground(cells[i + 8], cells[i + 6])
             val bg = if (cells[i + 8] and 16 != 0) terminalBackground else cells[i + 7]
             paint.color = if (reverse) bg else fg
             paint.isFakeBoldText = cells[i + 8] and 1 != 0
@@ -243,6 +243,15 @@ class TerminalView(context: Context) : View(context) {
         }
         drawSelection(canvas)
     }
+
+    /** The color of a cell with these [flags]; [rgb] when a program chose one. */
+    private fun foreground(flags: Int, rgb: Int) =
+        when {
+            flags and 8 == 0 -> rgb
+            // The prompt ignores the color's alpha.
+            flags and 32 != 0 -> inputColor or 0xFF000000.toInt()
+            else -> foregroundColor
+        }
 
     // Text selection over absolute lines, so it stays on its text while scrolling.
 
