@@ -22,6 +22,8 @@ Type `help` to see the commands and `config` to change settings.
 
 See the [user guide](https://luftaquila.github.io/hometty/) for setup, commands, and customization.
 
+Ask questions and share your setup on [r/hometty](https://www.reddit.com/r/hometty/).
+
 ```sh
 apps -al
 chrome

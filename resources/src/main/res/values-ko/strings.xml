@@ -1,5 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+  <string name="about_community">"Reddit 커뮤니티"</string>
   <string name="about_description">"안드로이드용 CLI 셸 런처"</string>
   <string name="about_inspired_by">"T-UI에서 영감을 받았습니다"</string>
   <string name="about_privacy_policy">"개인정보처리방침"</string>

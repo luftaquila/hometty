@@ -25,6 +25,8 @@ Type `help` to list commands or `config` to open settings.
 
 [GitHub](https://github.com/luftaquila/hometty)
 
+[r/hometty](https://www.reddit.com/r/hometty/)
+
 </div>
 <img class="home-shot" src="./screenshot-home.png" alt="hometty showing Chrome launches, a cr alias, shell commands, and notifications" width="216" height="480">
 </div>

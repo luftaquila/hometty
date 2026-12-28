@@ -135,6 +135,11 @@ fun AboutScreen(model: HomeViewModel) {
                 )
             }
             item {
+                SettingsLink(context.getString(TextR.string.about_community), "reddit.com/r/hometty") {
+                    model.device.open("https://www.reddit.com/r/hometty/")
+                }
+            }
+            item {
                 SettingsLink(context.getString(TextR.string.about_source_code), "github.com/luftaquila/hometty") {
                     model.device.open("https://github.com/luftaquila/hometty")
                 }

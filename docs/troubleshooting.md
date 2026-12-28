@@ -42,4 +42,4 @@ To restore, choose **Import backup**, review the summary, and confirm. This repl
 
 ## Report a problem
 
-Open a [GitHub issue](https://github.com/luftaquila/hometty/issues) with your app version, Android version, steps to reproduce, and the exact error. Remove personal notifications, API keys, and other private content from screenshots or logs.
+Open a [GitHub issue](https://github.com/luftaquila/hometty/issues) or post on [r/hometty](https://www.reddit.com/r/hometty/) with your app version, Android version, steps to reproduce, and the exact error. Remove personal notifications, API keys, and other private content from screenshots or logs.

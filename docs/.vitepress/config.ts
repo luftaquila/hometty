@@ -16,6 +16,7 @@ export default defineConfig({
     nav: [
       { text: 'Guide', link: '/getting-started' },
       { text: 'Commands', link: '/reference/commands' },
+      { text: 'Community', link: 'https://www.reddit.com/r/hometty/' },
       { text: 'Get the app', link: 'https://play.google.com/store/apps/details?id=io.luftaquila.hometty' },
     ],
     sidebar: [

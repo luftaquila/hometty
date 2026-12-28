@@ -1,5 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
+  <string name="about_community">"Reddit Community"</string>
   <string name="about_description">"A CLI shell launcher for Android"</string>
   <string name="about_inspired_by">"Inspired by T-UI"</string>
   <string name="about_privacy_policy">"Privacy policy"</string>
